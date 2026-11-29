@@ -9,6 +9,8 @@ playwhaly.com is 威利 Whaly's public gaming site. It is a calm place for video
 - /backlog  The public game list, with search and filters
 - /tier  Whaly's own yearly game tiers (S to D), with short reviews and links to his videos
 - /spin  A wheel that picks one unplayed game
+- /blog  Weekly Sunday recap of game news and long-form videos
+- /amiao  Version history of 阿喵, the cat-style AI companion who plays and comments along in videos
 - /terms  Terms of Service
 - /privacy  Privacy Policy
 

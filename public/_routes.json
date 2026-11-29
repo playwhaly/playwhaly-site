@@ -1,5 +1,14 @@
 {
   "version": 1,
-  "include": ["/api/*", "/free-games.xml"],
-  "exclude": ["/robots.txt", "/llms.txt", "/sitemap.xml"]
+  "include": [
+    "/api/*",
+    "/free-games.xml",
+    "/blog/rss.xml",
+    "/blog/*"
+  ],
+  "exclude": [
+    "/robots.txt",
+    "/llms.txt",
+    "/sitemap.xml"
+  ]
 }
