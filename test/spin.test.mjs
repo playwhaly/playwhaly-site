@@ -17,6 +17,11 @@ assert.match(indexHtml, new RegExp(`<meta name="description" content="${descript
 assert.match(indexHtml, new RegExp(`<meta property="og:description" content="${description}">`));
 assert.match(indexHtml, new RegExp(`<meta name="twitter:description" content="${description}">`));
 
+assert.match(spinHtml, /<a class="pill keep" href="\/blog">部落格<\/a>\s*<a class="pill keep" href="\/amiao">阿喵成長史<\/a>/);
+assert.match(indexHtml, /<a class="pill keep" href="\/blog">部落格<\/a>\s*<a class="pill keep" href="\/amiao">阿喵成長史<\/a>/);
+const amiaoHtml = readFileSync(new URL("../public/amiao.html", import.meta.url), "utf8");
+assert.match(amiaoHtml, /<a class="pill keep is-active" aria-current="page" href="\/amiao">阿喵成長史<\/a>/);
+
 const elements = {
   wheel: { innerHTML: "", style: {} },
   "spin-btn": { disabled: false, addEventListener() {} },
