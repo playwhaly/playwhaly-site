@@ -1,0 +1,184 @@
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { onRequest as blogApi } from "../functions/api/blog.js";
+import { onRequest as blogRss } from "../functions/blog/rss.xml.js";
+import { onRequest as blogSlug } from "../functions/blog/[slug].js";
+import {
+  displayTitle,
+  dateRangeLine,
+  postSlug,
+  findPost,
+  buildRss,
+  heroOf,
+  renderPostPage,
+  isBlogDoc,
+} from "../functions/lib/blog.js";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const postsJson = JSON.parse(
+  await readFile(join(root, "public/data/blog/posts.json"), "utf8"),
+);
+const notFoundHtml = await readFile(join(root, "public/404.html"), "utf8");
+
+assert.equal(isBlogDoc(postsJson), true);
+assert.deepEqual(postsJson.posts, [], "shipped posts.json must be empty");
+
+const sample = {
+  slug: "recap-2026-12-06",
+  layout: "highlights",
+  week_title: "示例標題不要上線",
+  week_start: "2026-11-30",
+  week_end: "2026-12-06",
+  published: "2026-12-06",
+  cover: "/assets/og-not-used.jpg",
+  cover_alt: "舊封面",
+  hero: {
+    image: "https://example.com/hero.jpg",
+    alt: "封面來自這一則",
+    item_title: "示例新聞",
+  },
+  summary: "這是測試用摘要。",
+  intro: ["第一段介紹。", "第二段介紹。"],
+  news: [
+    {
+      theme: "限免",
+      title: "測試新聞",
+      body: "這是測試正文。",
+      source: { label: "來源", url: "https://example.com/news" },
+    },
+  ],
+  highlights: [],
+  videos: [],
+  cta_question: "這週你最想玩哪一款？",
+};
+
+assert.equal(postSlug(sample), "recap-2026-12-06");
+assert.equal(postSlug({ week_end: "2026-12-06" }), "recap-2026-12-06");
+assert.equal(postSlug({ slug: "2026-11-23", week_end: "2026-11-29" }), "recap-2026-11-29");
+assert.equal(displayTitle(sample), "示例標題不要上線");
+assert.equal(dateRangeLine(sample), "本週遊戲重點 11/30–12/06");
+assert.equal(
+  displayTitle({ week_start: "2026-11-23", week_end: "2026-11-29" }),
+  "本週遊戲重點 11/23–11/29",
+);
+assert.equal(heroOf(sample).image, "https://example.com/hero.jpg");
+assert.equal(heroOf(sample).itemTitle, "示例新聞");
+assert.equal(findPost({ posts: [sample] }, "recap-2026-12-06"), sample);
+assert.equal(findPost({ posts: [sample] }, "recap-2099-01-01"), null);
+assert.equal(findPost({ posts: [sample] }, "2026-12-06"), null);
+
+const html = renderPostPage(sample, "https://playwhaly.com");
+assert.match(html, /示例標題不要上線/);
+assert.match(html, /本週遊戲重點 11\/30–12\/06/);
+assert.match(html, /https:\/\/example\.com\/hero\.jpg/);
+assert.match(html, /追蹤我的 IG，每天的遊戲資訊才不會錯過/);
+assert.match(html, /https:\/\/www\.instagram\.com\/playwhaly/);
+assert.doesNotMatch(html, /preview-bar|這是預覽|樣本/);
+assert.match(html, /<link rel="canonical" href="https:\/\/playwhaly.com\/blog\/recap-2026-12-06">/);
+
+const emptyRss = buildRss(postsJson, "https://playwhaly.com");
+assert.match(emptyRss, /<language>zh-Hant<\/language>/);
+assert.doesNotMatch(emptyRss, /<item>/);
+assert.doesNotMatch(emptyRss, /預覽|樣本/);
+
+const fullRss = buildRss({ posts: [sample] }, "https://playwhaly.com");
+assert.match(fullRss, /<title>示例標題不要上線<\/title>/);
+assert.match(fullRss, /https:\/\/playwhaly.com\/blog\/recap-2026-12-06/);
+
+const files = {
+  "https://playwhaly.com/data/blog/posts.json": JSON.stringify(postsJson),
+  "https://playwhaly.com/404.html": notFoundHtml,
+};
+
+function mockFetch(url) {
+  const href = typeof url === "string" ? url : url.url || String(url);
+  if (files[href]) {
+    const type = href.endsWith(".json")
+      ? "application/json; charset=utf-8"
+      : "text/html; charset=utf-8";
+    return Promise.resolve(new Response(files[href], {
+      status: 200,
+      headers: { "content-type": type },
+    }));
+  }
+  return Promise.resolve(new Response("not found", { status: 404 }));
+}
+
+function ctx(path, env) {
+  return {
+    request: new Request("https://playwhaly.com" + path),
+    env: env || {},
+    fetch: mockFetch,
+  };
+}
+
+const apiRes = await blogApi(ctx("/api/blog"));
+assert.equal(apiRes.status, 200);
+const apiDoc = await apiRes.json();
+assert.deepEqual(apiDoc.posts, []);
+
+const rssRes = await blogRss(ctx("/blog/rss.xml"));
+assert.equal(rssRes.status, 200);
+assert.match(rssRes.headers.get("content-type"), /rss\+xml/);
+const rssBody = await rssRes.text();
+assert.doesNotMatch(rssBody, /<item>|預覽|樣本/);
+
+const missing = await blogSlug(ctx("/blog/recap-2099-01-01"));
+assert.equal(missing.status, 404);
+const missingBody = await missing.text();
+assert.match(missingBody, /找不到頁面/);
+
+const badSlug = await blogSlug(ctx("/blog/not-a-recap"));
+assert.equal(badSlug.status, 404);
+
+const kv = {
+  async get(key, opts) {
+    assert.equal(key, "posts");
+    assert.equal(opts && opts.type, "json");
+    return { schema_version: 1, posts: [sample] };
+  },
+};
+const kvApi = await blogApi(ctx("/api/blog", { BLOG_POSTS: kv }));
+assert.equal(kvApi.status, 200);
+const kvDoc = await kvApi.json();
+assert.equal(kvDoc.posts.length, 1);
+assert.equal(kvDoc.posts[0].slug, "recap-2026-12-06");
+
+const kvPage = await blogSlug(ctx("/blog/recap-2026-12-06", { BLOG_POSTS: kv }));
+assert.equal(kvPage.status, 200);
+const kvHtml = await kvPage.text();
+assert.match(kvHtml, /示例標題不要上線/);
+assert.match(kvHtml, /追蹤我的 IG，每天的遊戲資訊才不會錯過/);
+
+const brokenKv = {
+  async get() {
+    throw new Error("no namespace");
+  },
+};
+const fallback = await blogApi(ctx("/api/blog", { BLOG_POSTS: brokenKv }));
+assert.equal(fallback.status, 200);
+assert.deepEqual((await fallback.json()).posts, []);
+
+const publicRoot = join(root, "public");
+async function walk(dir, acc = []) {
+  for (const ent of await readdir(dir, { withFileTypes: true })) {
+    const p = join(dir, ent.name);
+    if (ent.isDirectory()) await walk(p, acc);
+    else acc.push(p);
+  }
+  return acc;
+}
+const publicFiles = await walk(publicRoot);
+const textFiles = publicFiles.filter((p) => /\.(html|js|css|json|txt|xml|md)$/.test(p));
+for (const file of textFiles) {
+  const blob = await readFile(file, "utf8");
+  assert.equal(
+    /kumimo|tailnet|tailscale|proxmox|Weng Hong|\bChoo\b|主人/i.test(blob),
+    false,
+    "no career, private host or 主人 text in " + file,
+  );
+}
+
+console.log("blog.test.mjs ok");

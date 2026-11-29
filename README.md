@@ -15,6 +15,8 @@ Static site for playwhaly.com, hosted on Cloudflare Pages.
 - `/backlog` the public game list (PC, PS4, PS5 and Nintendo Switch; at most 4 genres per game), shown 50 at a time, with compact cards on a narrow screen. Table columns: 遊戲名稱, 平台, 類型, 狀態. An optional column with no data in the list is dropped.
 - `/tier` Whaly's rated games by year (S to D), from `/api/tier`. Year pills, `?year=` (cleaned with `replaceState`), Chinese name first, and only the Chinese review (`notes_zh`; the original-language review is never shown, and a missing Chinese review leaves the card with no review text), Steam covers for numeric ids on Steam rows, otherwise from the hand-checked `cover_steam_appid` column; a hand-checked `cover_url` is preferred over a constructed Steam `header.jpg` when present (an official PlayStation, Nintendo, Microsoft Store, Epic, EA, Steam or publisher image; https only, host checked server side against `COVER_HOSTS` in `functions/api/tier.js`, anything else is dropped; images lazy load and crop with `object-fit: cover`). This covers newer Steam apps whose legacy CDN path 404s. Each card's store button opens the official page of the platform actually played, from the hand-checked `store_url` column (https only, host checked server side against `STORE_HOSTS` in `functions/api/tier.js`; the label is derived from the host, e.g. 在 PlayStation Store 看看, 在 PlayStation 看看, 在 Nintendo eShop 看看, 在 Epic 看看, 在 GOG 看看, 在 Ubisoft Store 看看, 在 Microsoft Store 看看, 在 EA 看看, 在 Steam 看看; Steam `/sub/` and PlayStation `/concept/` paths are accepted; anything else is dropped). A cell value of `delisted` shows a non-clickable grey 已下架 pill and is never turned into a link. If there is no verified platform page and the cell is not `delisted`, the button falls back to that game's Steam page when a Steam app id is known, or is omitted. Links to his own uploads are matched by the first `《》` in the title.
 - `/spin` a wheel that picks from unplayed games in that list.
+- `/blog` weekly Sunday recaps of game news and long videos. The list page is static and reads `/api/blog`. Each post is `/blog/recap-YYYY-MM-DD`, keyed on `week_end`. The RSS feed is `/blog/rss.xml` (also `/blog/feed`). If the `BLOG_POSTS` binding is missing, these fall back to `public/data/blog/posts.json`, which ships empty until the first recap is approved.
+- `/amiao` version history of 阿喵. The page reads `/api/amiao`. If the `AMIAO_HISTORY` binding is missing, it falls back to `public/data/amiao-versions.json`.
 - `/terms` and `/privacy`.
 - `/robots.txt`, `/llms.txt` and `/sitemap.xml`.
 
@@ -31,7 +33,7 @@ The project must be Git connected, or deployed with Wrangler. Dashboard Direct U
 
 `public/_headers` adds safe security headers to static pages (nosniff, referrer policy, framing limits, a narrow CSP that only covers framing, plugins, `<base>` and forms, Permissions-Policy and HSTS) and a one day cache for `/assets/*`. Functions set their own headers.
 
-`public/_routes.json` limits Function invocation to `/api/*` and `/free-games.xml`, and excludes `/robots.txt`, `/llms.txt` and `/sitemap.xml`, so ordinary page views stay static and those files are not swallowed by Functions.
+`public/_routes.json` limits Function invocation to `/api/*`, `/free-games.xml`, `/blog/rss.xml` and `/blog/*`, and excludes `/robots.txt`, `/llms.txt` and `/sitemap.xml`, so ordinary page views stay static and those files are not swallowed by Functions.
 
 ## Environment variables and bindings (Pages -> Settings)
 
@@ -46,6 +48,8 @@ Twitch values and the backlog CSV belong under Variables and Secrets, Production
 | `TIER_CSV_URL` | Plain text | Published `TierPublic` tab CSV (year, name_zh, name_en, tier, notes_en, notes_zh, store_game_id, platform, cover_steam_appid, cover_url, store_url). Same Google host allowlist. If unset or unreachable, `/tier` shows a friendly empty state. |
 | `UPLOADED_CSV_URL` | Plain text, optional | Published `UploadedPublic` tab CSV (Title, Date, Duration, Type, URL). Only YouTube rows are used. If unset or down, `/tier` still shows, without video links. |
 | `FREE_GAMES_HISTORY` | KV namespace binding | Optional. Remembers distinct free games already listed, so `/free` can show 「已整理 N 款免費遊戲」, and keeps recently ended titles for a few weeks. If this binding is missing, the counter and the 「最近結束」 block are hidden. Do not invent a number. A leftover name `FREE_GAMES_SEEN` is also accepted. |
+| `BLOG_POSTS` | KV namespace binding | Optional. Weekly recap JSON at key `posts`. If this binding is missing or unreadable, `/api/blog`, `/blog/recap-YYYY-MM-DD` and `/blog/rss.xml` fall back to `public/data/blog/posts.json`. |
+| `AMIAO_HISTORY` | KV namespace binding | Optional. 阿喵 version history at key `versions`. If this binding is missing or unreadable, `/api/amiao` falls back to `public/data/amiao-versions.json`. To add a test video later, append `{url, title, published}` to that version's `videos` array. A leftover `youtube_url` is treated as a single video if `videos` is empty. |
 
 Without the Twitch secrets, `/api/live` just answers `{"live":false}`, and the site works as normal. No variable is needed for the video feed.
 

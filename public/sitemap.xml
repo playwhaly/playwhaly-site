@@ -21,6 +21,14 @@
     <changefreq>weekly</changefreq>
   </url>
   <url>
+    <loc>https://playwhaly.com/blog</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://playwhaly.com/amiao</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
     <loc>https://playwhaly.com/terms</loc>
     <changefreq>yearly</changefreq>
   </url>

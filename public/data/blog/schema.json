@@ -1,0 +1,226 @@
+{
+  "title": "playwhaly weekly blog post",
+  "type": "object",
+  "required": [
+    "slug",
+    "layout",
+    "title",
+    "week_start",
+    "week_end",
+    "published",
+    "cover",
+    "summary",
+    "intro",
+    "news",
+    "cta_question"
+  ],
+  "properties": {
+    "slug": {
+      "type": "string",
+      "description": "URL slug under /blog/. Always recap-YYYY-MM-DD, keyed on week_end.",
+      "pattern": "^recap-\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "layout": {
+      "enum": [
+        "video",
+        "highlights"
+      ],
+      "description": "video = 本週影片 with YouTube embeds; highlights = 本週精選, no embed"
+    },
+    "title": {
+      "type": "string",
+      "description": "Display title. Same as week_title when that field is set; otherwise 「本週遊戲重點 MM/DD–MM/DD」."
+    },
+    "week_title": {
+      "type": "string",
+      "description": "Optional punchy Traditional Chinese title (Taiwan wording, about 8–18 characters), written from the week's top item. Slightly clickbait is fine if it stays true to that item. When set, this becomes the blog title, page <title>, IG cover title, and RSS <title>. 「本週遊戲重點 MM/DD–MM/DD」 becomes the subtitle. When empty or omitted, that date-range line is the title."
+    },
+    "week_start": {
+      "type": "string",
+      "format": "date"
+    },
+    "week_end": {
+      "type": "string",
+      "format": "date"
+    },
+    "published": {
+      "type": "string",
+      "format": "date",
+      "description": "Sunday recap date, Asia/Singapore"
+    },
+    "cover": {
+      "type": "string",
+      "description": "Site-relative cover image path, official art or his YouTube thumbnail. Fallback if hero.image is absent."
+    },
+    "cover_alt": {
+      "type": "string",
+      "description": "Accessible text for cover. Fallback if hero.alt is absent."
+    },
+    "hero": {
+      "type": "object",
+      "description": "Optional week cover and list-card image, as sent in v3's recap JSON. When present, hero.image is the week cover and the list-card image, hero.alt is the accessible text, and hero.item_title is the title of the item the art comes from. Existing cover / cover_alt stay as a fallback.",
+      "properties": {
+        "image": {
+          "type": "string",
+          "description": "Site-relative or official image path for the week cover and list card"
+        },
+        "alt": {
+          "type": "string"
+        },
+        "item_title": {
+          "type": "string",
+          "description": "Title of the news item or video the art comes from"
+        }
+      }
+    },
+    "summary": {
+      "type": "string",
+      "description": "Two-line list-card summary, in his voice"
+    },
+    "intro": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "cta_question": {
+      "type": "string",
+      "description": "One question from cta-questions.txt, rotated weekly"
+    },
+    "list_badge": {
+      "type": "string"
+    },
+    "news": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/item"
+      }
+    },
+    "videos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "youtube_id",
+          "title"
+        ],
+        "properties": {
+          "youtube_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{11}$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "take": {
+            "type": "string"
+          },
+          "published": {
+            "type": "string",
+            "format": "date"
+          },
+          "stand_in_note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "highlights": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/item"
+      }
+    },
+    "amiao_recap": {
+      "type": "object",
+      "properties": {
+        "preview": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "game": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      }
+    },
+    "date_range": {
+      "type": "string",
+      "description": "Optional preformatted date-range line. When omitted, the site builds 「本週遊戲重點 MM/DD–MM/DD」 from week_start and week_end."
+    }
+  },
+  "$defs": {
+    "item": {
+      "type": "object",
+      "required": [
+        "theme",
+        "title",
+        "body",
+        "source"
+      ],
+      "properties": {
+        "theme": {
+          "type": "string"
+        },
+        "theme_kind": {
+          "enum": [
+            "mon_new",
+            "tue_funny",
+            "wed_mod",
+            "thu_easter",
+            "fri_replay",
+            "sat_indie",
+            "adhoc_free",
+            "adhoc_sale"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "image": {
+          "type": "string"
+        },
+        "image_alt": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string",
+          "description": "Two or three sentences. Question-only if he has not played the game."
+        },
+        "source": {
+          "type": "object",
+          "required": [
+            "label",
+            "url"
+          ],
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string",
+              "pattern": "^https://"
+            }
+          }
+        },
+        "played": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}
