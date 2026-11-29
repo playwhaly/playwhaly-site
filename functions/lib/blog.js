@@ -400,7 +400,7 @@ export function renderPostPage(post, origin) {
   </header>
 
   <p class="blog-back"><a href="/blog">回到部落格</a></p>
-  <div class="page-kicker">
+  <div class="page-kicker blog-post-kicker">
     <p class="eyebrow">每週日更新</p>
     ${weekPill}
     <h1>${esc(title)}</h1>

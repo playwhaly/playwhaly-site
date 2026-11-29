@@ -1154,7 +1154,7 @@ select.select{padding-right:1.6rem;background-image:linear-gradient(45deg,transp
   letter-spacing:.02em;
   line-height:1.3;
 }
-.page-kicker .blog-week-label{margin:.15rem 0 .7rem}
+.page-kicker .blog-week-label{display:flex;width:fit-content;margin:.15rem 0 .7rem}
 .blog-card-week{
   display:inline-flex;
   align-items:center;
@@ -1404,3 +1404,4 @@ select.select{padding-right:1.6rem;background-image:linear-gradient(45deg,transp
   .amiao-ver-title{font-size:1.05rem}
 }
 
+.page-kicker.blog-post-kicker{max-width:none}
