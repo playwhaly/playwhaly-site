@@ -17,10 +17,10 @@ assert.match(indexHtml, new RegExp(`<meta name="description" content="${descript
 assert.match(indexHtml, new RegExp(`<meta property="og:description" content="${description}">`));
 assert.match(indexHtml, new RegExp(`<meta name="twitter:description" content="${description}">`));
 
-assert.match(spinHtml, /<a class="pill keep" href="\/blog">部落格<\/a>\s*<a class="pill keep" href="\/amiao">阿喵成長史<\/a>/);
-assert.match(indexHtml, /<a class="pill keep" href="\/blog">部落格<\/a>\s*<a class="pill keep" href="\/amiao">阿喵成長史<\/a>/);
+assert.match(spinHtml, /<a class="pill keep is-active" aria-current="page" href="\/spin">今天玩什麼<\/a>\s*<a class="pill keep" href="\/tier">遊戲分級<\/a>\s*<a class="pill keep" href="\/backlog">遊戲清單<\/a>\s*<a class="pill keep" href="\/free">限時免費<\/a>\s*<a class="pill keep" href="\/amiao">阿喵成長史<\/a>\s*<a class="pill keep" href="\/blog">部落格<\/a>/);
+assert.match(indexHtml, /<a class="pill keep is-active" aria-current="page" href="\/">首頁<\/a>\s*<a class="pill keep" href="\/spin">今天玩什麼<\/a>\s*<a class="pill keep" href="\/tier">遊戲分級<\/a>\s*<a class="pill keep" href="\/backlog">遊戲清單<\/a>\s*<a class="pill keep" href="\/free">限時免費<\/a>\s*<a class="pill keep" href="\/amiao">阿喵成長史<\/a>\s*<a class="pill keep" href="\/blog">部落格<\/a>/);
 const amiaoHtml = readFileSync(new URL("../public/amiao.html", import.meta.url), "utf8");
-assert.match(amiaoHtml, /<a class="pill keep is-active" aria-current="page" href="\/amiao">阿喵成長史<\/a>/);
+assert.match(amiaoHtml, /<a class="pill keep is-active" aria-current="page" href="\/amiao">阿喵成長史<\/a>\s*<a class="pill keep" href="\/blog">部落格<\/a>/);
 
 const elements = {
   wheel: { innerHTML: "", style: {} },
