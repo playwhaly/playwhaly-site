@@ -36,6 +36,9 @@ export async function onRequest(context) {
   const url = new URL(context.request.url);
   const parts = url.pathname.split("/").filter(Boolean);
   const slug = parts.length === 2 && parts[0] === "blog" ? parts[1] : "";
+  if (slug === "feed") {
+    return Response.redirect(url.origin + "/blog/rss.xml", 301);
+  }
   if (!SLUG_RE.test(slug)) {
     return notFound(context);
   }
