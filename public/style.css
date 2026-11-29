@@ -127,6 +127,9 @@ footer{margin-top:2rem;padding:.8rem 1rem;border-radius:14px;background:rgba(255
 }
 @media (max-width:640px){
   .wrap{width:min(100% - 1.5rem,560px)}
+  header{flex-wrap:wrap}
+  nav{flex:1 1 100%;justify-content:flex-start;gap:.35rem}
+  .pill{padding:.3rem .62rem;font-size:.78rem}
   nav .pill:not(.keep){display:none}
   .stage{aspect-ratio:4/3;border-radius:22px}
   .intro{margin:-1.6rem .5rem 0;padding:1.2rem 1.2rem}

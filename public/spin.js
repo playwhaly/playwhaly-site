@@ -72,11 +72,71 @@
     return copy.slice(0, n);
   }
 
-  function wheelLabel(g) {
-    var s = U.shortName(g);
-    var chars = Array.from(s);
-    if (chars.length > 9) return chars.slice(0, 8).join("") + "…";
-    return s;
+  var PAW_MARK = '<ellipse cx="12" cy="15.5" rx="6.2" ry="5"/>' +
+    '<circle cx="4.8" cy="8.6" r="2.15"/>' +
+    '<circle cx="9" cy="5.8" r="2.35"/>' +
+    '<circle cx="15.2" cy="5.8" r="2.35"/>' +
+    '<circle cx="19.2" cy="8.6" r="2.15"/>';
+
+  function slicePath(i, slice) {
+    var a0 = (-90 - slice / 2 + slice * i) * Math.PI / 180;
+    var a1 = (-90 - slice / 2 + slice * (i + 1)) * Math.PI / 180;
+    var x0 = 200 + 200 * Math.cos(a0);
+    var y0 = 200 + 200 * Math.sin(a0);
+    var x1 = 200 + 200 * Math.cos(a1);
+    var y1 = 200 + 200 * Math.sin(a1);
+    return "M200,200 L" + x0.toFixed(2) + "," + y0.toFixed(2) +
+      " A200,200 0 0 1 " + x1.toFixed(2) + "," + y1.toFixed(2) + " Z";
+  }
+
+  function pawMark(clipId, cx, cy) {
+    var scale = 2.4;
+    return '<g class="wheel-paw" clip-path="url(#' + clipId + ')">' +
+      '<g transform="translate(' + (cx - 12 * scale).toFixed(2) + "," + (cy - 12 * scale).toFixed(2) +
+      ") scale(" + scale + ')" fill="#6470C8" opacity=".9">' + PAW_MARK + "</g></g>";
+  }
+
+  function steamCoverUrl(id, file) {
+    return "https://cdn.cloudflare.steamstatic.com/steam/apps/" + id + "/" + file;
+  }
+
+  // Wheel slices prefer the portrait library art, then the wide header. The result card
+  // keeps using U.coverSrc / U.coverFallback and is not affected by this helper.
+  function wheelCoverUrls(g) {
+    var id = U.steamAppId(g);
+    if (id) {
+      return { src: steamCoverUrl(id, "library_600x900.jpg"), fb: steamCoverUrl(id, "header.jpg") };
+    }
+    var custom = (g && g.cover) || U.coverSrc(g) || "";
+    return { src: custom, fb: "" };
+  }
+
+  function bindCoverErrors() {
+    var images = wheel.querySelectorAll("image.wheel-cover");
+    for (var i = 0; i < images.length; i++) {
+      (function (img) {
+        img.addEventListener("error", function onCoverErr() {
+          var next = img.getAttribute("data-fb");
+          var href = img.getAttribute("href") || "";
+          if (next && href !== next) {
+            img.setAttribute("href", next);
+            img.removeAttribute("data-fb");
+            return;
+          }
+          var clipId = img.getAttribute("data-clip");
+          var cx = Number(img.getAttribute("data-cx"));
+          var cy = Number(img.getAttribute("data-cy"));
+          var group = img.parentNode;
+          if (group && group.getAttribute("clip-path")) {
+            group.insertAdjacentHTML("afterend", pawMark(clipId, cx, cy));
+            group.remove();
+          } else {
+            img.insertAdjacentHTML("afterend", pawMark(clipId, cx, cy));
+            img.remove();
+          }
+        });
+      })(images[i]);
+    }
   }
 
   function paint(list) {
@@ -88,31 +148,47 @@
     }
     var n = list.length;
     var slice = 360 / n;
-    var parts = [];
+    var R = 200;
+    var pad = 8;
+    var half = (slice / 2) * Math.PI / 180;
+    var imgW = 2 * R * Math.sin(half) + 2 * pad;
+    var imgH = R + 2 * pad;
+    var imgX = 200 - imgW / 2;
+    var imgY = 200 - R - pad;
+    var defs = [];
+    var fills = [];
+    var covers = [];
+    var strokes = [];
     list.forEach(function (g, i) {
-      var a0 = (-90 - slice / 2 + slice * i) * Math.PI / 180;
-      var a1 = (-90 - slice / 2 + slice * (i + 1)) * Math.PI / 180;
-      var x0 = 200 + 200 * Math.cos(a0);
-      var y0 = 200 + 200 * Math.sin(a0);
-      var x1 = 200 + 200 * Math.cos(a1);
-      var y1 = 200 + 200 * Math.sin(a1);
+      var d = slicePath(i, slice);
       var fill = COLORS[i % COLORS.length];
-      parts.push('<path d="M200,200 L' + x0.toFixed(2) + "," + y0.toFixed(2) +
-        " A200,200 0 0 1 " + x1.toFixed(2) + "," + y1.toFixed(2) + ' Z" fill="' + fill + '" stroke="#fff" stroke-width="2.5"/>');
-    });
-    list.forEach(function (g, i) {
+      var clipId = "wheel-clip-" + i;
       var mid = (-90 + slice * i) * Math.PI / 180;
-      var r = n > 8 ? 122 : 128;
-      var x = 200 + r * Math.cos(mid);
-      var y = 200 + r * Math.sin(mid);
-      var label = wheelLabel(g);
-      var size = U.shortFontSize(label);
-      parts.push('<text x="' + x.toFixed(2) + '" y="' + y.toFixed(2) +
-        '" text-anchor="middle" dominant-baseline="middle" fill="#3A2E2A" font-family="Noto Sans CJK TC, Noto Sans TC, sans-serif" font-size="' +
-        size + '" font-weight="700">' + U.esc(label) + "</text>");
+      var deg = slice * i;
+      var cx = 200 + 128 * Math.cos(mid);
+      var cy = 200 + 128 * Math.sin(mid);
+      var urls = wheelCoverUrls(g);
+      var href = urls.src || urls.fb;
+      defs.push('<clipPath id="' + clipId + '"><path d="' + d + '"/></clipPath>');
+      fills.push('<path d="' + d + '" fill="' + fill + '"/>');
+      strokes.push('<path d="' + d + '" fill="none" stroke="#fff" stroke-width="2.5"/>');
+      if (!href) {
+        covers.push(pawMark(clipId, cx, cy));
+        return;
+      }
+      covers.push('<g clip-path="url(#' + clipId + ')">' +
+        '<image class="wheel-cover" href="' + U.esc(href) + '"' +
+        (urls.src && urls.fb && urls.src !== urls.fb ? ' data-fb="' + U.esc(urls.fb) + '"' : "") +
+        ' data-clip="' + clipId + '" data-cx="' + cx.toFixed(2) + '" data-cy="' + cy.toFixed(2) + '"' +
+        ' x="' + imgX.toFixed(2) + '" y="' + imgY.toFixed(2) + '" width="' + imgW.toFixed(2) + '" height="' + imgH.toFixed(2) + '"' +
+        ' preserveAspectRatio="xMidYMid slice"' +
+        ' transform="rotate(' + deg.toFixed(2) + ' 200 200)"/>' +
+        "</g>");
     });
-    wheel.innerHTML = '<svg viewBox="0 0 400 400" width="100%" height="100%" aria-hidden="true">' + parts.join("") + "</svg>";
+    wheel.innerHTML = '<svg viewBox="0 0 400 400" width="100%" height="100%" aria-hidden="true"><defs>' +
+      defs.join("") + "</defs>" + fills.join("") + covers.join("") + strokes.join("") + "</svg>";
     wheel.style.background = "transparent";
+    bindCoverErrors();
   }
 
   function emptyMessage() {
