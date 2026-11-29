@@ -3,7 +3,6 @@
   "include": [
     "/api/*",
     "/free-games.xml",
-    "/blog/rss.xml",
     "/blog/*"
   ],
   "exclude": [
