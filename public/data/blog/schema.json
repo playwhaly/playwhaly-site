@@ -35,6 +35,10 @@
       "type": "string",
       "description": "Optional punchy Traditional Chinese title (Taiwan wording, about 8–18 characters), written from the week's top item. Slightly clickbait is fine if it stays true to that item. When set, this becomes the blog title, page <title>, IG cover title, and RSS <title>. 「本週遊戲重點 MM/DD–MM/DD」 becomes the subtitle. When empty or omitted, that date-range line is the title."
     },
+    "week_label": {
+      "type": "string",
+      "description": "Optional ISO week label of week_end, e.g. 「2026年 第49週」, as sent in v3's recap JSON. When set, the recap page shows the full label as a purple tag above the title, and list cards show the 第N週 part (or the whole label if that part is missing). When empty or omitted, no tag is shown. RSS titles stay unchanged."
+    },
     "week_start": {
       "type": "string",
       "format": "date"

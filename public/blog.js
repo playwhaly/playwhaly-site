@@ -47,6 +47,18 @@
     return dateRangeLine(post);
   }
 
+  function weekLabelOf(post) {
+    var raw = post && typeof post.week_label === "string" ? post.week_label.trim() : "";
+    return raw;
+  }
+
+  function weekShortLabel(label) {
+    var text = String(label || "").trim();
+    if (!text) return "";
+    var m = text.match(/第\d+週/);
+    return m ? m[0] : text;
+  }
+
   function postSlug(post) {
     var raw = post && post.slug ? String(post.slug).trim() : "";
     if (/^recap-\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
@@ -86,6 +98,10 @@
     var sub = weekTitle && range && range !== title
       ? "<p class=\"blog-card-sub\">" + esc(range) + "</p>"
       : "";
+    var weekShort = weekShortLabel(weekLabelOf(post));
+    var weekPill = weekShort
+      ? "<p class=\"blog-card-week\">" + esc(weekShort) + "</p>"
+      : "";
     var published = String((post && post.published) || (post && post.week_end) || "");
     var publishedZh = formatDateZh(published);
     var dateHtml = publishedZh
@@ -105,6 +121,7 @@
         "<span class=\"blog-card-body\">" +
           badge +
           dateHtml +
+          weekPill +
           "<h2>" + esc(title) + "</h2>" +
           sub +
           summary +
