@@ -10,6 +10,8 @@
   var rotation = 0;
   var fxOn = false;
   var payload = null;
+  var coverFailed = {};
+  var spinChosen = null;
   var wheel = document.getElementById("wheel");
   var btn = document.getElementById("spin-btn");
   var platform = document.getElementById("platform");
@@ -50,6 +52,14 @@
     });
   }
 
+  function hasWheelCover(g) {
+    return !!(g && wheelCoverChain(g).length && !coverFailed[U.keyOf(g)]);
+  }
+
+  function wheelPool() {
+    return pool().filter(hasWheelCover);
+  }
+
   function shuffle(list) {
     var copy = list.slice();
     for (var i = copy.length - 1; i > 0; i--) {
@@ -60,18 +70,13 @@
   }
 
   function pickWheelGames(list, prefer) {
-    if (!list.length) return [];
-    var nMax = Math.min(12, list.length);
-    var nMin = Math.min(8, list.length);
+    var eligible = (list || []).filter(hasWheelCover);
+    if (!eligible.length) return [];
+    var nMax = Math.min(12, eligible.length);
+    var nMin = Math.min(8, eligible.length);
     var n = nMin + Math.floor(Math.random() * (nMax - nMin + 1));
-    var withCover = [];
-    var noCover = [];
-    list.forEach(function (g) {
-      if (wheelCoverChain(g).length) withCover.push(g);
-      else noCover.push(g);
-    });
-    var copy = shuffle(withCover).concat(shuffle(noCover));
-    if (prefer) {
+    var copy = shuffle(eligible);
+    if (prefer && hasWheelCover(prefer)) {
       copy = copy.filter(function (g) { return U.keyOf(g) !== U.keyOf(prefer); });
       copy.unshift(prefer);
     }
@@ -134,6 +139,26 @@
     img.setAttributeNS("http://www.w3.org/1999/xlink", "href", href);
   }
 
+  function unusedCoverGames() {
+    var used = Object.create(null);
+    visible.forEach(function (g) { used[U.keyOf(g)] = true; });
+    return wheelPool().filter(function (g) { return !used[U.keyOf(g)]; });
+  }
+
+  function showPawForImage(img) {
+    var clipId = img.getAttribute("data-clip");
+    var cx = Number(img.getAttribute("data-cx"));
+    var cy = Number(img.getAttribute("data-cy"));
+    var group = img.parentNode;
+    if (group && group.getAttribute("clip-path")) {
+      group.insertAdjacentHTML("afterend", pawMark(clipId, cx, cy));
+      group.remove();
+    } else {
+      img.insertAdjacentHTML("afterend", pawMark(clipId, cx, cy));
+      img.remove();
+    }
+  }
+
   function bindCoverErrors() {
     var images = wheel.querySelectorAll("image.wheel-cover");
     for (var i = 0; i < images.length; i++) {
@@ -149,17 +174,34 @@
             setImageHref(img, chain[next]);
             return;
           }
-          var clipId = img.getAttribute("data-clip");
-          var cx = Number(img.getAttribute("data-cx"));
-          var cy = Number(img.getAttribute("data-cy"));
-          var group = img.parentNode;
-          if (group && group.getAttribute("clip-path")) {
-            group.insertAdjacentHTML("afterend", pawMark(clipId, cx, cy));
-            group.remove();
-          } else {
-            img.insertAdjacentHTML("afterend", pawMark(clipId, cx, cy));
-            img.remove();
+          var failedKey = img.getAttribute("data-key") || "";
+          if (failedKey) coverFailed[failedKey] = true;
+          var si = -1;
+          var clipId = img.getAttribute("data-clip") || "";
+          var clipMatch = clipId.match(/wheel-clip-(\d+)/);
+          if (clipMatch) si = Number(clipMatch[1]);
+          var oldGame = si >= 0 ? visible[si] : null;
+          // After a result is already showing, do not swap the winning slice.
+          if (!spinning && current && oldGame && U.keyOf(oldGame) === U.keyOf(current)) {
+            showPawForImage(img);
+            return;
           }
+          var candidates = unusedCoverGames();
+          if (!candidates.length) {
+            showPawForImage(img);
+            return;
+          }
+          var nextGame = candidates[Math.floor(Math.random() * candidates.length)];
+          var nextChain = wheelCoverChain(nextGame);
+          if (si >= 0) visible[si] = nextGame;
+          if (spinChosen && oldGame && U.keyOf(oldGame) === U.keyOf(spinChosen)) {
+            spinChosen = nextGame;
+          }
+          img.setAttribute("data-key", U.keyOf(nextGame));
+          img.setAttribute("data-chain", nextChain.join("|"));
+          img.setAttribute("data-i", "0");
+          img.removeAttribute("data-failed");
+          setImageHref(img, nextChain[0]);
         });
       })(images[i]);
     }
@@ -204,6 +246,7 @@
       }
       covers.push('<g clip-path="url(#' + clipId + ')">' +
         '<image class="wheel-cover" href="' + U.esc(href) + '"' +
+        ' data-key="' + U.esc(U.keyOf(g)) + '"' +
         ' data-chain="' + U.esc(chain.join("|")) + '" data-i="0"' +
         ' data-clip="' + clipId + '" data-cx="' + cx.toFixed(2) + '" data-cy="' + cy.toFixed(2) + '"' +
         ' x="' + imgX.toFixed(2) + '" y="' + imgY.toFixed(2) + '" width="' + imgW.toFixed(2) + '" height="' + imgH.toFixed(2) + '"' +
@@ -224,6 +267,9 @@
     }
     if (payload.ok === false) {
       return payload.message || "暫時讀不到遊戲清單，請稍後再試～";
+    }
+    if (pool().length && !wheelPool().length) {
+      return "這個篩選條件下，還沒玩的遊戲都沒有封面可放上轉盤。";
     }
     return "這個篩選條件下，沒有還沒玩的遊戲。";
   }
@@ -315,11 +361,12 @@
   }
 
   function spinTo(chosen) {
-    if (!chosen) return;
+    if (!chosen || !hasWheelCover(chosen)) return;
+    spinChosen = chosen;
     var idx = -1;
     visible.forEach(function (g, i) { if (U.keyOf(g) === U.keyOf(chosen)) idx = i; });
     if (idx < 0) {
-      paint(pickWheelGames(pool(), chosen));
+      paint(pickWheelGames(wheelPool(), chosen));
       idx = 0;
     }
     var n = visible.length;
@@ -336,16 +383,18 @@
       wheel.style.transition = "none";
       rotation = 0;
       wheel.style.transform = "rotate(0deg)";
-      var rest = visible.filter(function (g) { return U.keyOf(g) !== U.keyOf(chosen); });
-      paint([chosen].concat(rest));
-      showResult(chosen);
+      var landed = spinChosen || chosen;
+      spinChosen = null;
+      var rest = visible.filter(function (g) { return U.keyOf(g) !== U.keyOf(landed); });
+      paint([landed].concat(rest));
+      showResult(landed);
       celebrate();
     }, 4100);
   }
 
   function respin() {
     if (spinning) return;
-    var list = pool();
+    var list = wheelPool();
     if (!list.length) {
       resultEl.innerHTML = '<p class="result-placeholder">' + U.esc(emptyMessage()) + "</p>";
       paint([]);
@@ -370,7 +419,7 @@
 
   function onFilterChange() {
     if (spinning) return;
-    var list = pool();
+    var list = wheelPool();
     updateCount();
     btn.disabled = list.length === 0;
     if (!list.length) {
@@ -408,13 +457,13 @@
     fillSpinnerPlatforms();
     if (genre) U.fillSelect(genre, U.uniqueSorted(gens), "全部類型");
     updateCount();
-    if (!pool().length) {
+    if (!wheelPool().length) {
       paint([]);
       resultEl.innerHTML = '<p class="result-placeholder">' + U.esc(emptyMessage()) + "</p>";
       btn.disabled = true;
       return;
     }
-    paint(pickWheelGames(pool()));
+    paint(pickWheelGames(wheelPool()));
     resultEl.innerHTML = '<p class="result-placeholder">按「轉！」從還沒玩的遊戲裡抽一個。</p>';
     btn.disabled = false;
   }).catch(function () {
