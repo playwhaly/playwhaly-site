@@ -64,7 +64,13 @@
     var nMax = Math.min(12, list.length);
     var nMin = Math.min(8, list.length);
     var n = nMin + Math.floor(Math.random() * (nMax - nMin + 1));
-    var copy = shuffle(list);
+    var withCover = [];
+    var noCover = [];
+    list.forEach(function (g) {
+      if (wheelCoverChain(g).length) withCover.push(g);
+      else noCover.push(g);
+    });
+    var copy = shuffle(withCover).concat(shuffle(noCover));
     if (prefer) {
       copy = copy.filter(function (g) { return U.keyOf(g) !== U.keyOf(prefer); });
       copy.unshift(prefer);
@@ -100,15 +106,32 @@
     return "https://cdn.cloudflare.steamstatic.com/steam/apps/" + id + "/" + file;
   }
 
-  // Wheel slices prefer the portrait library art, then the wide header. The result card
-  // keeps using U.coverSrc / U.coverFallback and is not affected by this helper.
-  function wheelCoverUrls(g) {
+  // Wheel cover chain: g.cover, then Steam library (portrait), then header, then the
+  // same helpers the result card uses. /api/cover is only for /free GamerPower images,
+  // so it is not used here. The result card still calls U.coverSrc / U.coverFallback.
+  function wheelCoverChain(g) {
+    var out = [];
+    var seen = Object.create(null);
+    function add(u) {
+      u = String(u || "");
+      if (!u || seen[u]) return;
+      seen[u] = true;
+      out.push(u);
+    }
+    add(g && g.cover);
     var id = U.steamAppId(g);
     if (id) {
-      return { src: steamCoverUrl(id, "library_600x900.jpg"), fb: steamCoverUrl(id, "header.jpg") };
+      add(steamCoverUrl(id, "library_600x900.jpg"));
+      add(steamCoverUrl(id, "header.jpg"));
     }
-    var custom = (g && g.cover) || U.coverSrc(g) || "";
-    return { src: custom, fb: "" };
+    add(U.coverSrc(g));
+    add(U.coverFallback(g));
+    return out;
+  }
+
+  function setImageHref(img, href) {
+    img.setAttribute("href", href);
+    img.setAttributeNS("http://www.w3.org/1999/xlink", "href", href);
   }
 
   function bindCoverErrors() {
@@ -116,11 +139,14 @@
     for (var i = 0; i < images.length; i++) {
       (function (img) {
         img.addEventListener("error", function onCoverErr() {
-          var next = img.getAttribute("data-fb");
-          var href = img.getAttribute("href") || "";
-          if (next && href !== next) {
-            img.setAttribute("href", next);
-            img.removeAttribute("data-fb");
+          var idx = Number(img.getAttribute("data-i") || "0");
+          if (img.getAttribute("data-failed") === String(idx)) return;
+          img.setAttribute("data-failed", String(idx));
+          var chain = (img.getAttribute("data-chain") || "").split("|").filter(Boolean);
+          var next = idx + 1;
+          if (next < chain.length) {
+            img.setAttribute("data-i", String(next));
+            setImageHref(img, chain[next]);
             return;
           }
           var clipId = img.getAttribute("data-clip");
@@ -167,8 +193,8 @@
       var deg = slice * i;
       var cx = 200 + 128 * Math.cos(mid);
       var cy = 200 + 128 * Math.sin(mid);
-      var urls = wheelCoverUrls(g);
-      var href = urls.src || urls.fb;
+      var chain = wheelCoverChain(g);
+      var href = chain[0] || "";
       defs.push('<clipPath id="' + clipId + '"><path d="' + d + '"/></clipPath>');
       fills.push('<path d="' + d + '" fill="' + fill + '"/>');
       strokes.push('<path d="' + d + '" fill="none" stroke="#fff" stroke-width="2.5"/>');
@@ -178,7 +204,7 @@
       }
       covers.push('<g clip-path="url(#' + clipId + ')">' +
         '<image class="wheel-cover" href="' + U.esc(href) + '"' +
-        (urls.src && urls.fb && urls.src !== urls.fb ? ' data-fb="' + U.esc(urls.fb) + '"' : "") +
+        ' data-chain="' + U.esc(chain.join("|")) + '" data-i="0"' +
         ' data-clip="' + clipId + '" data-cx="' + cx.toFixed(2) + '" data-cy="' + cy.toFixed(2) + '"' +
         ' x="' + imgX.toFixed(2) + '" y="' + imgY.toFixed(2) + '" width="' + imgW.toFixed(2) + '" height="' + imgH.toFixed(2) + '"' +
         ' preserveAspectRatio="xMidYMid slice"' +
