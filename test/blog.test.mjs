@@ -14,6 +14,8 @@ import {
   heroOf,
   renderPostPage,
   isBlogDoc,
+  weekLabelOf,
+  weekShortLabel,
 } from "../functions/lib/blog.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -77,6 +79,7 @@ assert.match(html, /追蹤我的 IG，每天的遊戲資訊才不會錯過/);
 assert.match(html, /https:\/\/www\.instagram\.com\/playwhaly/);
 assert.doesNotMatch(html, /preview-bar|這是預覽|樣本/);
 assert.match(html, /<link rel="canonical" href="https:\/\/playwhaly.com\/blog\/recap-2026-12-06">/);
+assert.doesNotMatch(html, /blog-week-label/);
 
 const emptyRss = buildRss(postsJson, "https://playwhaly.com");
 assert.match(emptyRss, /<language>zh-Hant<\/language>/);
@@ -86,6 +89,63 @@ assert.doesNotMatch(emptyRss, /預覽|樣本/);
 const fullRss = buildRss({ posts: [sample] }, "https://playwhaly.com");
 assert.match(fullRss, /<title>示例標題不要上線<\/title>/);
 assert.match(fullRss, /https:\/\/playwhaly.com\/blog\/recap-2026-12-06/);
+
+assert.equal(weekLabelOf(sample), "");
+assert.equal(weekLabelOf({ week_label: "  2026年 第49週  " }), "2026年 第49週");
+assert.equal(weekLabelOf({ week_label: "   " }), "");
+assert.equal(weekLabelOf({ week_label: 49 }), "");
+assert.equal(weekShortLabel("2026年 第49週"), "第49週");
+assert.equal(weekShortLabel("第1週"), "第1週");
+assert.equal(weekShortLabel("第53週特輯"), "第53週");
+assert.equal(weekShortLabel("週報"), "週報");
+assert.equal(weekShortLabel("  "), "");
+
+const labelled = { ...sample, week_label: "2026年 第49週" };
+const labelledHtml = renderPostPage(labelled, "https://playwhaly.com");
+assert.match(labelledHtml, /<p class="blog-week-label">2026年 第49週<\/p>/);
+assert.match(labelledHtml, /<h1>示例標題不要上線<\/h1>/);
+assert.match(labelledHtml, /本週遊戲重點 11\/30–12\/06/);
+assert.equal(displayTitle(labelled), "示例標題不要上線");
+const labelledRss = buildRss({ posts: [labelled] }, "https://playwhaly.com");
+assert.match(labelledRss, /<title>示例標題不要上線<\/title>/);
+assert.doesNotMatch(labelledRss, /2026年 第49週/);
+
+const noLabelHtml = renderPostPage({ ...sample, week_label: "   " }, "https://playwhaly.com");
+assert.doesNotMatch(noLabelHtml, /blog-week-label/);
+assert.equal(displayTitle({ ...sample, week_label: "" }), "示例標題不要上線");
+assert.equal(
+  displayTitle({ week_start: "2026-11-23", week_end: "2026-11-29", week_label: "2026年 第48週" }),
+  "本週遊戲重點 11/23–11/29",
+);
+
+const escaped = { ...sample, week_label: "<img src=x onerror=alert(1)>第49週" };
+const escapedHtml = renderPostPage(escaped, "https://playwhaly.com");
+assert.match(escapedHtml, /<p class="blog-week-label">&lt;img src=x onerror=alert\(1\)&gt;第49週<\/p>/);
+assert.doesNotMatch(escapedHtml, /<img src=x/);
+assert.equal(weekShortLabel(escaped.week_label), "第49週");
+const escapedWhole = renderPostPage({ ...sample, week_label: "<b>bad</b>" }, "https://playwhaly.com");
+assert.match(escapedWhole, /<p class="blog-week-label">&lt;b&gt;bad&lt;\/b&gt;<\/p>/);
+assert.doesNotMatch(escapedWhole, /<b>bad<\/b>/);
+assert.equal(weekShortLabel("<b>bad</b>"), "<b>bad</b>");
+
+const blogClient = await readFile(join(root, "public/blog.js"), "utf8");
+const cardStart = blogClient.indexOf("function esc(");
+const cardEnd = blogClient.indexOf("function setEmpty(");
+assert.notEqual(cardStart, -1);
+assert.notEqual(cardEnd, -1);
+const cardFn = new Function(
+  "post",
+  blogClient.slice(cardStart, cardEnd) + "\nreturn cardHtml(post);\n",
+);
+const labelledCard = cardFn(labelled);
+assert.match(labelledCard, /<p class="blog-card-week">第49週<\/p>/);
+assert.match(labelledCard, /<h2>示例標題不要上線<\/h2>/);
+assert.doesNotMatch(labelledCard, /2026年 第49週/);
+const missingCard = cardFn(sample);
+assert.doesNotMatch(missingCard, /blog-card-week/);
+const escapedCard = cardFn({ ...sample, week_label: "<b>bad</b>" });
+assert.match(escapedCard, /<p class="blog-card-week">&lt;b&gt;bad&lt;\/b&gt;<\/p>/);
+assert.doesNotMatch(escapedCard, /<b>bad<\/b>/);
 
 const files = {
   "https://playwhaly.com/data/blog/posts.json": JSON.stringify(postsJson),

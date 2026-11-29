@@ -73,6 +73,18 @@ export function displayTitle(post) {
   return dateRangeLine(post);
 }
 
+export function weekLabelOf(post) {
+  const raw = post && typeof post.week_label === "string" ? post.week_label.trim() : "";
+  return raw;
+}
+
+export function weekShortLabel(label) {
+  const text = String(label || "").trim();
+  if (!text) return "";
+  const m = text.match(/第\d+週/);
+  return m ? m[0] : text;
+}
+
 export function slugFromWeekEnd(weekEnd) {
   const m = String(weekEnd || "").match(/^(\d{4}-\d{2}-\d{2})$/);
   return m ? "recap-" + m[1] : "";
@@ -310,6 +322,10 @@ export function renderPostPage(post, origin) {
   const sub = weekTitle && range && range !== title
     ? "<p class=\"blog-week-sub\">" + esc(range) + "</p>"
     : "";
+  const weekLabel = weekLabelOf(post);
+  const weekPill = weekLabel
+    ? "<p class=\"blog-week-label\">" + esc(weekLabel) + "</p>"
+    : "";
   const published = String((post && post.published) || (post && post.week_end) || "");
   const publishedZh = formatDateZh(published);
   const lede = publishedZh
@@ -384,8 +400,9 @@ export function renderPostPage(post, origin) {
   </header>
 
   <p class="blog-back"><a href="/blog">回到部落格</a></p>
-  <div class="page-kicker">
+  <div class="page-kicker blog-post-kicker">
     <p class="eyebrow">每週日更新</p>
+    ${weekPill}
     <h1>${esc(title)}</h1>
     ${sub}
     ${lede}
