@@ -51,15 +51,15 @@ assert.deepEqual(
 );
 
 assert.equal(videoMetaLabel(0), "");
-assert.equal(videoMetaLabel(1), "看實測影片");
-assert.equal(videoMetaLabel(4), "看實測影片（4）");
+assert.equal(videoMetaLabel(1), "阿喵登場影片");
+assert.equal(videoMetaLabel(4), "阿喵登場影片（4）");
 
 const one = videosBlock({
   youtube_url: "https://www.youtube.com/watch?v=abcdefghijk",
 });
-assert.match(one.meta, /看實測影片/);
+assert.match(one.meta, /阿喵登場影片/);
 assert.doesNotMatch(one.meta, /（/);
-assert.match(one.list, /實測影片/);
+assert.match(one.list, /阿喵登場影片/);
 assert.doesNotMatch(one.list, /更多影片/);
 assert.match(one.list, /target="_blank"/);
 
@@ -70,7 +70,7 @@ const many = videosBlock({
     published: "2026-11-0" + n,
   })),
 });
-assert.match(many.meta, /看實測影片（4）/);
+assert.match(many.meta, /阿喵登場影片（4）/);
 assert.match(many.list, /影片 4/);
 assert.match(many.list, /影片 2/);
 assert.doesNotMatch(many.list.split("更多影片")[0], /影片 1/);
@@ -91,7 +91,7 @@ const html = renderEntry({
     { url: "https://www.youtube.com/watch?v=EEEEEEE3333", title: "第一支", published: "2026-11-29" },
   ],
 });
-assert.match(html, /看實測影片/);
+assert.match(html, /阿喵登場影片/);
 assert.match(html, /第一支/);
 assert.doesNotMatch(html, /主人/);
 

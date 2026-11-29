@@ -58,13 +58,13 @@ export function collectVideos(entry) {
 }
 
 export function videoMetaLabel(count) {
-  if (count === 1) return "看實測影片";
-  if (count > 1) return "看實測影片（" + count + "）";
+  if (count === 1) return "阿喵登場影片";
+  if (count > 1) return "阿喵登場影片（" + count + "）";
   return "";
 }
 
 function videoItem(video) {
-  var text = video.title ? video.title : "實測影片";
+  var text = video.title ? video.title : "阿喵登場影片";
   return "<li><a href=\"" + esc(video.url) + "\" target=\"_blank\" rel=\"noopener\">" + esc(text) + "</a></li>";
 }
 
@@ -122,7 +122,7 @@ function changesList(entry) {
 function benchmarkBlock(entry) {
   var b = entry && entry.benchmark;
   if (!b || !b.notes) return "";
-  return "<div class=\"amiao-ver-bench\"><p class=\"amiao-ver-bench-lab\">實測回話</p><p class=\"amiao-ver-bench-text\">" +
+  return "<div class=\"amiao-ver-bench\"><p class=\"amiao-ver-bench-lab\">錄影時回話速度</p><p class=\"amiao-ver-bench-text\">" +
     esc(b.notes) + "</p></div>";
 }
 
