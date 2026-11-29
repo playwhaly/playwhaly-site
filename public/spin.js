@@ -96,6 +96,21 @@
       ") scale(" + scale + ')" fill="#6470C8" opacity=".9">' + PAW_MARK + "</g></g>";
   }
 
+  function steamCoverUrl(id, file) {
+    return "https://cdn.cloudflare.steamstatic.com/steam/apps/" + id + "/" + file;
+  }
+
+  // Wheel slices prefer the portrait library art, then the wide header. The result card
+  // keeps using U.coverSrc / U.coverFallback and is not affected by this helper.
+  function wheelCoverUrls(g) {
+    var id = U.steamAppId(g);
+    if (id) {
+      return { src: steamCoverUrl(id, "library_600x900.jpg"), fb: steamCoverUrl(id, "header.jpg") };
+    }
+    var custom = (g && g.cover) || U.coverSrc(g) || "";
+    return { src: custom, fb: "" };
+  }
+
   function bindCoverErrors() {
     var images = wheel.querySelectorAll("image.wheel-cover");
     for (var i = 0; i < images.length; i++) {
@@ -111,8 +126,14 @@
           var clipId = img.getAttribute("data-clip");
           var cx = Number(img.getAttribute("data-cx"));
           var cy = Number(img.getAttribute("data-cy"));
-          img.insertAdjacentHTML("afterend", pawMark(clipId, cx, cy));
-          img.remove();
+          var group = img.parentNode;
+          if (group && group.getAttribute("clip-path")) {
+            group.insertAdjacentHTML("afterend", pawMark(clipId, cx, cy));
+            group.remove();
+          } else {
+            img.insertAdjacentHTML("afterend", pawMark(clipId, cx, cy));
+            img.remove();
+          }
         });
       })(images[i]);
     }
@@ -127,6 +148,13 @@
     }
     var n = list.length;
     var slice = 360 / n;
+    var R = 200;
+    var pad = 8;
+    var half = (slice / 2) * Math.PI / 180;
+    var imgW = 2 * R * Math.sin(half) + 2 * pad;
+    var imgH = R + 2 * pad;
+    var imgX = 200 - imgW / 2;
+    var imgY = 200 - R - pad;
     var defs = [];
     var fills = [];
     var covers = [];
@@ -136,13 +164,11 @@
       var fill = COLORS[i % COLORS.length];
       var clipId = "wheel-clip-" + i;
       var mid = (-90 + slice * i) * Math.PI / 180;
-      var r = n > 8 ? 122 : 128;
-      var cx = 200 + r * Math.cos(mid);
-      var cy = 200 + r * Math.sin(mid);
-      var deg = mid * 180 / Math.PI + 90;
-      var src = U.coverSrc(g);
-      var fb = U.coverFallback(g);
-      var href = src || fb;
+      var deg = slice * i;
+      var cx = 200 + 128 * Math.cos(mid);
+      var cy = 200 + 128 * Math.sin(mid);
+      var urls = wheelCoverUrls(g);
+      var href = urls.src || urls.fb;
       defs.push('<clipPath id="' + clipId + '"><path d="' + d + '"/></clipPath>');
       fills.push('<path d="' + d + '" fill="' + fill + '"/>');
       strokes.push('<path d="' + d + '" fill="none" stroke="#fff" stroke-width="2.5"/>');
@@ -150,16 +176,14 @@
         covers.push(pawMark(clipId, cx, cy));
         return;
       }
-      var size = 240;
-      var x = cx - size / 2;
-      var y = cy - size / 2;
-      covers.push('<image class="wheel-cover" href="' + U.esc(href) + '"' +
-        (src && fb && src !== fb ? ' data-fb="' + U.esc(fb) + '"' : "") +
+      covers.push('<g clip-path="url(#' + clipId + ')">' +
+        '<image class="wheel-cover" href="' + U.esc(href) + '"' +
+        (urls.src && urls.fb && urls.src !== urls.fb ? ' data-fb="' + U.esc(urls.fb) + '"' : "") +
         ' data-clip="' + clipId + '" data-cx="' + cx.toFixed(2) + '" data-cy="' + cy.toFixed(2) + '"' +
-        ' x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + size + '" height="' + size + '"' +
-        ' preserveAspectRatio="xMidYMid slice" clip-path="url(#' + clipId + ')"' +
-        ' transform="rotate(' + deg.toFixed(2) + " " + cx.toFixed(2) + " " + cy.toFixed(2) + ')"' +
-        "/>");
+        ' x="' + imgX.toFixed(2) + '" y="' + imgY.toFixed(2) + '" width="' + imgW.toFixed(2) + '" height="' + imgH.toFixed(2) + '"' +
+        ' preserveAspectRatio="xMidYMid slice"' +
+        ' transform="rotate(' + deg.toFixed(2) + ' 200 200)"/>' +
+        "</g>");
     });
     wheel.innerHTML = '<svg viewBox="0 0 400 400" width="100%" height="100%" aria-hidden="true"><defs>' +
       defs.join("") + "</defs>" + fills.join("") + covers.join("") + strokes.join("") + "</svg>";
