@@ -98,6 +98,43 @@ const html = PW.cardsHTML([{
 }]);
 assert.equal(html.includes('<span class="game" title="測試遊戲 Test Game">測試遊戲 Test Game</span>'), true, "card HTML uses the full 《》 label and a title for hover");
 assert.equal(html.includes("<script>"), false);
+assert.equal(html.includes('width="1280"'), true);
+assert.equal(html.includes('height="720"'), true);
+assert.equal(html.includes('decoding="async"'), true);
+assert.equal(html.includes('loading="lazy"'), true);
+assert.equal(html.includes("mqdefault.webp 320w"), true, "live cards use the 16:9 YouTube frame");
+assert.equal(html.includes("maxresdefault.webp 1280w"), true);
+const localCard = PW.cardsHTML([{
+  title: "《測試遊戲 Test Game》開場測試",
+  url: "https://www.youtube.com/watch?v=AAAAAAAAAAA",
+  published: "2026-11-16T10:00:00.000Z",
+  thumbnail: "https://i.ytimg.com/vi/AAAAAAAAAAA/maxresdefault.jpg",
+  thumbnailFallback: "https://i.ytimg.com/vi/AAAAAAAAAAA/hqdefault.jpg",
+}], { local: true });
+assert.equal(localCard.includes('type="image/avif"'), true);
+assert.equal(localCard.includes("/assets/home/AAAAAAAAAAA-640.avif 640w"), true);
+assert.equal(localCard.includes("/assets/home/AAAAAAAAAAA-768.webp 768w"), true);
+assert.equal(localCard.includes("/assets/home/AAAAAAAAAAA-1024.webp 1024w"), true);
+assert.equal(localCard.includes("/assets/home/AAAAAAAAAAA-1280.webp 1280w"), true);
+assert.equal(localCard.includes('width="1280" height="720"'), true, "intrinsic ratio stays 16:9");
+const slides = PW.slidesHTML([
+  {
+    title: "第一部",
+    url: "https://www.youtube.com/watch?v=AAAAAAAAAAA",
+    published: "2026-11-16T10:00:00.000Z",
+    thumbnail: "https://i.ytimg.com/vi/AAAAAAAAAAA/maxresdefault.jpg",
+  },
+  {
+    title: "第二部",
+    url: "https://www.youtube.com/watch?v=BBBBBBBBBBB",
+    published: "2026-11-01T10:00:00.000Z",
+    thumbnail: "https://i.ytimg.com/vi/BBBBBBBBBBB/maxresdefault.jpg",
+  },
+]);
+assert.equal(slides.includes('fetchpriority="high"'), true);
+assert.equal((slides.match(/loading="lazy"/g) || []).length, 1, "only the hidden slide is lazy");
+assert.equal(slides.includes("data-src="), true);
+assert.equal(slides.includes('sizes="(min-width: 901px) 640px'), true);
 
 console.log("all lib tests passed");
 

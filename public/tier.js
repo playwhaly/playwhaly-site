@@ -3,7 +3,7 @@
   "use strict";
   var U = window.PWGames;
   var TIERS = ["S", "A", "B", "C", "D"];
-  var KIND_LABEL = { long: "影片", live: "直播", short: "Shorts" };
+  var KIND_LABEL = { long: "看影片", live: "看直播", short: "看 Shorts" };
   var board = document.getElementById("tier-board");
   var switcher = document.getElementById("year-switch");
   var payload = null;
@@ -51,8 +51,9 @@
     var parts = [];
     if (vids.length) {
       var first = vids[0];
-      parts.push('<a class="tier-link is-video" href="' + esc(first.url) + '" target="_blank" rel="noopener" title="' +
-        esc(first.title) + '">▶ ' + esc(KIND_LABEL[first.type] || "影片") + "</a>");
+      var kind = KIND_LABEL[first.type] || "看影片";
+      parts.push('<a class="tier-link is-video" href="' + esc(first.url) + '" target="_blank" rel="noopener noreferrer" title="' +
+        esc(first.title) + '" aria-label="' + esc(kind + "：" + (first.title || "")) + '"><span aria-hidden="true">▶</span> ' + esc(kind) + "</a>");
     }
     if (g.store_status === "delisted") {
       parts.push('<span class="tier-link is-delisted">' + esc(g.store_label || "已下架") + "</span>");
