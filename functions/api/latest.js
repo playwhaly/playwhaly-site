@@ -1,5 +1,12 @@
+import {
+  VIDEO_ID_RE,
+  isBlockedStatus,
+  lookupWatch,
+  parseIso,
+  releaseDecision,
+} from "../lib/release.js";
+
 const CHANNEL_ID = "UCa7pDF8Jgdpg-7mUeOlundQ";
-const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const FETCH_MS = 8000;
 // Edge cache for the parsed feed. YouTube itself refreshes the RSS about every 15 min, so 30 min is plenty.
 const CACHE_SECONDS = 1800;
@@ -110,37 +117,99 @@ export function parseFeed(xml) {
     const title = cleanTitle(tagText(block, "title"));
     const published = tagText(block, "published");
     if (!videoId || !title) continue;
+    const status = tagText(block, "yt:status") || tagText(block, "status") || tagText(block, "yt:privacy");
     entries.push({
       videoId,
       title,
       published,
       href,
+      status,
       isShort: isShortsHref(href),
     });
   }
   return entries;
 }
 
-export function pickVideos(entries) {
+function videoItem(entry, published) {
+  return {
+    title: entry.title,
+    url: normalizeWatchUrl(entry.videoId),
+    published,
+    thumbnail: normalizeThumbnail(entry.videoId),
+    thumbnailFallback: normalizeThumbnailFallback(entry.videoId),
+  };
+}
+
+function withRss(entry, facts) {
+  if (!facts) return null;
+  return {
+    videoId: entry.videoId,
+    title: facts.title || entry.title,
+    privacy: facts.privacy || "",
+    liveBroadcastContent: facts.liveBroadcastContent || "",
+    scheduledStartTime: facts.scheduledStartTime || "",
+    publicPublishedAt: facts.publicPublishedAt || "",
+    confirmedPublic: facts.confirmedPublic === true,
+    dateTextDay: facts.dateTextDay || "",
+    statusText: entry.status || "",
+    rssPublished: entry.published || "",
+  };
+}
+
+// Only videos confirmed public, with a publish time that is already in the past.
+// A missing lookup does not fall open: RSS <published> on a premiere is the upload instant.
+// Once one newer video is confirmed public, older feed rows are already-public uploads.
+export function selectPublicVideos(entries, factsById, nowMs) {
+  const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const facts = factsById || new Map();
   const out = [];
   const seen = new Set();
-  for (const entry of entries) {
+  let tailTrusted = false;
+  for (const entry of entries || []) {
     if (!entry || entry.isShort) continue;
-    if (!VIDEO_ID_RE.test(entry.videoId)) continue;
+    if (!VIDEO_ID_RE.test(entry.videoId) || !entry.title) continue;
     if (seen.has(entry.videoId)) continue;
-    const publishedMs = Date.parse(entry.published);
-    if (!Number.isFinite(publishedMs)) continue;
+    if (isBlockedStatus(entry.status)) continue;
     seen.add(entry.videoId);
-    out.push({
-      title: entry.title,
-      url: normalizeWatchUrl(entry.videoId),
-      published: new Date(publishedMs).toISOString(),
-      thumbnail: normalizeThumbnail(entry.videoId),
-      thumbnailFallback: normalizeThumbnailFallback(entry.videoId),
-    });
+    if (facts.has(entry.videoId)) {
+      const decision = releaseDecision(withRss(entry, facts.get(entry.videoId)), now);
+      if (!decision.ok) continue;
+      out.push(videoItem(entry, decision.published));
+      tailTrusted = true;
+    } else if (tailTrusted) {
+      const rssMs = parseIso(entry.published);
+      if (!Number.isFinite(rssMs) || rssMs > now) continue;
+      out.push(videoItem(entry, new Date(rssMs).toISOString()));
+    }
     if (out.length >= NEED) break;
   }
   return out;
+}
+
+export function pickVideos(entries, options) {
+  const now = options && Number.isFinite(options.now) ? options.now : Date.now();
+  const factsById = options && options.factsById ? options.factsById : new Map();
+  return selectPublicVideos(entries, factsById, now);
+}
+
+const HEAD_CHECKS = 6;
+
+async function classifyHead(entries, fetchImpl, now) {
+  const factsById = new Map();
+  let checks = 0;
+  const seen = new Set();
+  for (const entry of entries || []) {
+    if (!entry || entry.isShort || !VIDEO_ID_RE.test(entry.videoId)) continue;
+    if (seen.has(entry.videoId)) continue;
+    seen.add(entry.videoId);
+    if (isBlockedStatus(entry.status)) continue;
+    const facts = await lookupWatch(entry.videoId, fetchImpl, now);
+    factsById.set(entry.videoId, facts);
+    checks += 1;
+    if (facts && releaseDecision(withRss(entry, facts), now).ok) break;
+    if (checks >= HEAD_CHECKS) break;
+  }
+  return factsById;
 }
 
 export function toPayload(videos) {
@@ -166,25 +235,29 @@ export async function fetchFeed(url, fetchImpl, cfCache) {
   }
 }
 
-export async function loadVideos(fetchImpl, cfCache) {
+export async function fetchPrimaryEntries(fetchImpl, cfCache) {
   let lastError = null;
-  try {
-    const xml = await fetchFeed(UULF_URL, fetchImpl, cfCache);
-    const videos = pickVideos(parseFeed(xml));
-    if (videos.length) return videos;
-  } catch (err) {
-    lastError = err;
-  }
-  try {
-    const xml = await fetchFeed(CHANNEL_URL, fetchImpl, cfCache);
-    const videos = pickVideos(parseFeed(xml));
-    if (videos.length) return videos;
-  } catch (err) {
-    lastError = err;
+  for (const url of [UULF_URL, CHANNEL_URL]) {
+    try {
+      const xml = await fetchFeed(url, fetchImpl, cfCache);
+      const entries = parseFeed(xml);
+      if (entries.length) return entries;
+    } catch (err) {
+      lastError = err;
+    }
   }
   const error = new Error("no videos");
   error.cause = lastError;
   throw error;
+}
+
+export async function loadVideos(fetchImpl, cfCache, nowMs) {
+  const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const entries = await fetchPrimaryEntries(fetchImpl, cfCache);
+  const factsById = await classifyHead(entries, fetchImpl, now);
+  const videos = selectPublicVideos(entries, factsById, now);
+  if (!videos.length) throw new Error("no videos");
+  return videos;
 }
 
 const WATCH_HOST = /^(www\.)?youtube\.com$/;
@@ -216,8 +289,20 @@ export function isPayload(data) {
   return data.more.every(isVideoItem);
 }
 
-export async function loadStaticPayload(fetchImpl, baseUrl) {
+function staticIsPublic(item, now) {
+  if (!isVideoItem(item)) return false;
+  if (isBlockedStatus(item.privacy) || isBlockedStatus(item.status)) return false;
+  const live = String(item.liveBroadcastContent || "none").toLowerCase();
+  if (live === "upcoming" || live === "live") return false;
+  const startMs = parseIso(item.scheduledStartTime);
+  if (Number.isFinite(startMs) && startMs > now) return false;
+  const publishedMs = Number.isFinite(startMs) && startMs <= now ? startMs : parseIso(item.published);
+  return Number.isFinite(publishedMs) && publishedMs <= now;
+}
+
+export async function loadStaticPayload(fetchImpl, baseUrl, nowMs) {
   if (!fetchImpl || !baseUrl) return null;
+  const now = Number.isFinite(nowMs) ? nowMs : Date.now();
   try {
     const res = await fetchImpl(new URL("/data/latest.json", baseUrl).href, {
       method: "GET",
@@ -226,7 +311,12 @@ export async function loadStaticPayload(fetchImpl, baseUrl) {
     if (!res.ok) return null;
     const data = await res.json();
     if (!isPayload(data)) return null;
-    return { latest: data.latest, more: data.more.slice(0, MORE) };
+    const items = [data.latest, ...data.more].filter((item) => staticIsPublic(item, now)).map((item) => {
+      const startMs = parseIso(item.scheduledStartTime);
+      if (Number.isFinite(startMs) && startMs <= now) return { ...item, published: new Date(startMs).toISOString() };
+      return item;
+    });
+    return toPayload(items);
   } catch {
     return null;
   }
@@ -235,14 +325,15 @@ export async function loadStaticPayload(fetchImpl, baseUrl) {
 export async function resolveLatest(fetchImpl, options) {
   const cfCache = Boolean(options && options.cfCache);
   const baseUrl = options && options.baseUrl;
+  const now = options && Number.isFinite(options.now) ? options.now : Date.now();
   try {
-    const videos = await loadVideos(fetchImpl, cfCache);
+    const videos = await loadVideos(fetchImpl, cfCache, now);
     const payload = toPayload(videos);
     if (payload) return { payload, source: "feed", cacheSeconds: CACHE_SECONDS };
   } catch {
     // Use the committed static list when every live feed fails.
   }
-  const fallback = await loadStaticPayload(fetchImpl, baseUrl);
+  const fallback = await loadStaticPayload(fetchImpl, baseUrl, now);
   if (fallback) return { payload: fallback, source: "static", cacheSeconds: 300 };
   throw new Error("unavailable");
 }

@@ -64,6 +64,8 @@
   /* ---- Latest videos (from /api/latest, else /data/latest.json, else the baked-in HTML stays) ---- */
   var videos = null;     // [latest, ...more]
   var liveNow = false;
+  var premiere = null;
+  var premiereTimer = 0;
 
   function getJson(url) {
     var ctrl = new AbortController();
@@ -197,14 +199,130 @@
     var lastUpload = videos && videos[0] ? PW.sgtDay(videos[0].published) : SCHEDULE_ANCHOR;
     var q = qs.match(/[?&]today=(\d{4}-\d{2}-\d{2})/);
     var today = q && isPreviewHost ? q[1] : PW.sgtDay(new Date());
-    el.textContent = PW.nextLongVideo({ today: today, anchor: SCHEDULE_ANCHOR, everyDays: SCHEDULE_EVERY_DAYS, lastUpload: lastUpload }).text;
+    var now = q && isPreviewHost ? Date.parse(q[1] + "T04:00:00.000Z") : Date.now();
+    el.textContent = PW.nextText({ today: today, anchor: SCHEDULE_ANCHOR, everyDays: SCHEDULE_EVERY_DAYS, lastUpload: lastUpload }, premiere, now);
+  }
+
+  function premierePhaseNow() {
+    if (!premiere || !premiere.startTime) return "none";
+    return PW.premierePhase(premiere.startTime, Date.now(), premiere.phase === "live");
+  }
+
+  function fillPremiere(root, phase) {
+    var live = phase === "live";
+    var watch = premiere.url || ("https://www.youtube.com/watch?v=" + premiere.videoId);
+    root.hidden = false;
+    root.classList.toggle("is-live", live);
+    root.setAttribute("data-phase", phase);
+    root.setAttribute("data-id", premiere.videoId);
+    root.setAttribute("aria-label", live ? "首播中：" + premiere.title : "首播預告：" + premiere.title);
+    root.textContent = "";
+
+    var media = document.createElement("a");
+    media.className = "premiere-media";
+    media.href = watch;
+    media.target = "_blank";
+    media.rel = "noopener noreferrer";
+    media.setAttribute("aria-label", (live ? "首播中：" : "首播預告：") + premiere.title);
+    var img = document.createElement("img");
+    var thumb = premiere.thumbnail || ("https://i.ytimg.com/vi/" + premiere.videoId + "/maxresdefault.jpg");
+    img.src = PW.thumbSrc({ thumbnail: thumb }) || thumb;
+    img.width = 1280;
+    img.height = 720;
+    img.alt = "";
+    img.decoding = "async";
+    if (premiere.thumbnailFallback) {
+      img.setAttribute("data-fb", premiere.thumbnailFallback);
+      img.addEventListener("error", function onErr() {
+        img.removeEventListener("error", onErr);
+        if (img.getAttribute("data-fb")) img.src = img.getAttribute("data-fb");
+      });
+    }
+    media.appendChild(img);
+
+    var body = document.createElement("div");
+    body.className = "premiere-body";
+    var label = document.createElement("p");
+    label.className = "premiere-label";
+    var dot = document.createElement("span");
+    dot.className = "premiere-dot";
+    dot.setAttribute("aria-hidden", "true");
+    label.appendChild(dot);
+    label.appendChild(document.createTextNode(live ? "首播中" : "首播預告"));
+    var title = document.createElement("p");
+    title.className = "premiere-title";
+    title.textContent = premiere.title;
+    var count = document.createElement("p");
+    count.className = "premiere-count";
+    count.setAttribute("data-premiere-count", "");
+    count.setAttribute("aria-live", "polite");
+    count.textContent = live ? "正在播了" : PW.countdownZh(premiere.startTime, Date.now());
+    var when = document.createElement("p");
+    when.className = "premiere-when";
+    when.textContent = PW.formatPremiereWhen(premiere.startTime);
+    var actions = document.createElement("div");
+    actions.className = "premiere-actions";
+    var go = document.createElement("a");
+    go.className = "btn btn-primary";
+    go.href = watch;
+    go.target = "_blank";
+    go.rel = "noopener noreferrer";
+    go.textContent = live ? "現在去看" : "設定提醒";
+    var cal = document.createElement("a");
+    cal.className = "premiere-cal";
+    cal.href = URL.createObjectURL(new Blob([PW.premiereIcs(premiere)], { type: "text/calendar" }));
+    cal.download = "playwhaly-premiere.ics";
+    cal.textContent = "加到行事曆";
+    actions.appendChild(go);
+    actions.appendChild(cal);
+    body.appendChild(label);
+    body.appendChild(title);
+    body.appendChild(count);
+    body.appendChild(when);
+    body.appendChild(actions);
+    root.appendChild(media);
+    root.appendChild(body);
+  }
+
+  function renderPremiere() {
+    var root = $("#premiere");
+    if (!root) return;
+    var phase = premierePhaseNow();
+    if (phase === "none") {
+      root.hidden = true;
+      root.textContent = "";
+      root.removeAttribute("data-phase");
+      if (premiere) { premiere = null; renderNext(); }
+      return;
+    }
+    if (root.getAttribute("data-phase") === phase && root.getAttribute("data-id") === premiere.videoId) {
+      var count = root.querySelector("[data-premiere-count]");
+      if (count && phase !== "live") count.textContent = PW.countdownZh(premiere.startTime, Date.now());
+      return;
+    }
+    var prevCal = root.querySelector(".premiere-cal");
+    if (prevCal && prevCal.href.indexOf("blob:") === 0) URL.revokeObjectURL(prevCal.href);
+    fillPremiere(root, phase);
+    renderNext();
+    if (!premiereTimer) premiereTimer = setInterval(renderPremiere, 30000);
+  }
+
+  function adoptPremiere(data) {
+    if (!data || typeof data.videoId !== "string" || !/^[\w-]{11}$/.test(data.videoId) || !data.title || !isFinite(Date.parse(data.startTime))) {
+      premiere = null;
+    } else {
+      premiere = data;
+    }
+    renderPremiere();
+    renderNext();
   }
 
   getJson("/api/latest")
     .catch(function () { return getJson("/data/latest.json"); })
     .then(function (d) {
       if (!validPayload(d)) throw new Error("bad payload");
-      videos = [d.latest].concat(d.more);
+      videos = PW.publicList([d.latest].concat(d.more));
+      if (!videos.length) throw new Error("no public videos");
       renderVideos();
     })
     .catch(function () { renderNext(); }); // keep the baked-in fallback
@@ -449,4 +567,9 @@
   observeReveals();
   bindTilt();
   checkLive();
+  function loadPremiere() {
+    getJson("/api/premiere").then(adoptPremiere, function () { adoptPremiere(null); });
+  }
+  loadPremiere();
+  setInterval(loadPremiere, 120000);
 })();

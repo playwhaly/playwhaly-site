@@ -2,6 +2,7 @@
 // with links to his own YouTube uploads from the published UploadedPublic tab (UPLOADED_CSV_URL).
 // Public fields only. Never invents names, tiers, notes, covers or video links.
 import { parseCsv, isAllowedCsvUrl, fetchAllowed } from "./backlog.js";
+import { isBlockedStatus } from "../lib/release.js";
 
 const CACHE_SECONDS = 600;
 const UA = "playwhaly.com/tier (https://playwhaly.com/)";
@@ -227,12 +228,49 @@ export function bracketCandidates(inner) {
   return out.filter((v, i, a) => v && a.indexOf(v) === i);
 }
 
-export function videosFromCsv(text) {
+const SHEET_STATUS_KEYS = ["status", "privacy", "privacystatus", "visibility", "state"];
+const SHEET_TIME_KEYS = ["date", "publishat", "publishedat", "scheduledstarttime", "scheduledstart", "starttime", "premiere"];
+
+function taipeiToday(now) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(new Date(now));
+}
+
+// A date-only cell is future when that Taipei calendar day has not started.
+// A cell with a clock time is future when that instant is still ahead.
+export function isFutureSheetTime(raw, nowMs) {
+  const s = clean(raw);
+  if (!s) return false;
+  const day = isoDate(s);
+  if (!day) return false;
+  const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const hasTime = /[T ]\d{1,2}:\d{2}/.test(s) || /Z$/i.test(s) || /[+-]\d{2}:?\d{2}$/.test(s);
+  if (!hasTime) return day > taipeiToday(now);
+  const ms = Date.parse(s.includes("T") ? s : s.replace(" ", "T"));
+  return Number.isFinite(ms) && ms > now;
+}
+
+// Unpublished sheet rows are dropped whole, so their Date (the upload day) never leaves this function.
+export function isPublicSheetRow(row, nowMs) {
+  const r = row || {};
+  for (const key of SHEET_STATUS_KEYS) {
+    if (isBlockedStatus(r[key])) return false;
+  }
+  const broadcast = clean(r.livebroadcastcontent).toLowerCase();
+  if (broadcast === "upcoming" || broadcast === "live" || isBlockedStatus(broadcast)) return false;
+  for (const key of SHEET_TIME_KEYS) {
+    if (isFutureSheetTime(r[key], nowMs)) return false;
+  }
+  return true;
+}
+
+export function videosFromCsv(text, nowMs) {
+  const now = Number.isFinite(nowMs) ? nowMs : Date.now();
   const out = [];
   for (const r of rowsAsObjects(text)) {
     const url = r.url || "";
     const kind = videoType(r.type);
     if (!isYouTube(url) || !kind) continue; // drops the year-header rows (URL is a count)
+    if (!isPublicSheetRow(r, now)) continue;
     out.push({ title: r.title || "", url, kind, date: isoDate(r.date) });
   }
   return out;

@@ -155,6 +155,8 @@ footer{margin-top:2rem;padding:.8rem 1rem;border-radius:14px;background:rgba(255
 .intro .badge.latest:hover{color:var(--link)}
 @media (min-width:901px){
   .hero{display:grid;grid-template-columns:640px minmax(0,1fr);gap:2.6rem;align-items:center}
+  /* The premiere card makes the intro taller than the video. Keep the video at the top instead of floating it in the middle. */
+  .hero:has(.premiere:not([hidden])){align-items:start}
   /* stage capped at 640 CSS px: 1280 px maxres is 1:1 at 2x (zoom <=1.06x adds only ~6%) */
   .stage{aspect-ratio:16/9;width:640px}
   .intro{margin:0;width:auto;padding:2.1rem 2.2rem}
@@ -168,6 +170,40 @@ footer{margin-top:2rem;padding:.8rem 1rem;border-radius:14px;background:rgba(255
 
 .intro .next{display:flex;align-items:center;gap:.45rem;margin:-.5rem 0 1.1rem;color:var(--muted);font-size:.88rem}
 .intro .next svg{flex:none;color:var(--accent);opacity:.85}
+
+/* Premiere card, on the hero intro side. Hidden until /api/premiere has one. */
+.premiere[hidden]{display:none !important}
+.premiere{margin:0 0 1.05rem;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;min-width:0;max-width:100%}
+.premiere-media{display:block;aspect-ratio:16/9;background:var(--bg);overflow:hidden}
+.premiere-media img{width:100%;height:100%;object-fit:cover;display:block}
+.premiere-body{padding:.85rem 1rem 1rem}
+.premiere-label{display:inline-flex;align-items:center;gap:.4rem;margin:0 0 .35rem;color:#646ECB;font-weight:800;font-size:.82rem;letter-spacing:.04em}
+.premiere-dot{width:9px;height:9px;border-radius:50%;background:#e11d2e;display:none;flex:none}
+.premiere.is-live .premiere-dot{display:inline-block;animation:premiere-pulse 1.2s ease-in-out infinite}
+@keyframes premiere-pulse{0%,100%{box-shadow:0 0 0 0 rgba(225,29,46,.6);opacity:1}70%{box-shadow:0 0 0 8px rgba(225,29,46,0);opacity:.85}}
+.premiere-title{margin:0 0 .35rem;font-size:1rem;line-height:1.4;font-weight:800;overflow-wrap:anywhere}
+.premiere-count{margin:0;font-weight:800;font-variant-numeric:tabular-nums}
+.premiere-when{margin:.1rem 0 .8rem;color:var(--muted);font-size:.88rem}
+.premiere-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem .9rem}
+.premiere .btn-primary{background:#646ECB;box-shadow:0 6px 16px rgba(100,110,203,.35)}
+.premiere .btn-primary:hover{box-shadow:0 10px 24px rgba(100,110,203,.5)}
+.premiere-cal{color:var(--link);font-weight:700;font-size:.85rem;text-decoration:underline;text-underline-offset:2px}
+.premiere a:focus-visible,.premiere-cal:focus-visible{outline:3px solid #646ECB;outline-offset:3px}
+@media (max-width:640px){
+  .premiere-body{padding:.75rem .85rem .9rem}
+  .premiere-title{font-size:.95rem}
+  .premiere .btn{width:100%;justify-content:center}
+}
+@media (prefers-color-scheme:dark){
+  .premiere{background:#2a2328;color:#fff7ee;border-color:#4c3f4a}
+  .premiere-media{background:#1c1714}
+  .premiere-title,.premiere-count{color:#fff7ee}
+  .premiere-when{color:#e6d5cb}
+  .premiere-label,.premiere-cal{color:#c5cdf8}
+}
+@media (prefers-reduced-motion:reduce){
+  .premiere-dot{animation:none !important}
+}
 
 /* Twitch social tile */
 .social strong{display:flex;align-items:center;gap:.4rem}

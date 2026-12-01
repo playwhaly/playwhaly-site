@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  tierGamesFromCsv, videosFromCsv, attachVideos, steamAppIdFor, looseKey, isoDate, videoType,
+  tierGamesFromCsv, videosFromCsv, attachVideos, steamAppIdFor, looseKey, isoDate, videoType, isPublicSheetRow,
   firstBracket, bracketCandidates, buildPayload, loadTier, statsView, coverAppIdFor, coverUrlFor,
   storeUrlFor, storeLabelFor,
 } from "../functions/api/tier.js";
@@ -117,6 +117,30 @@ assert.equal(by["Mycelium: The Silent Contract"].videos[0].type, "live");
 assert.equal(by["Species: Unknown"].videos[0].url, "https://youtu.be/fff");
 assert.equal(by["REPO"].videos[0].url, "https://youtu.be/ggg");
 assert.equal(by["Red Dead Redemption"].videos, undefined);
+
+// Unpublished sheet rows (scheduled / private / future) never leave the parser, upload date included.
+{
+  const SHEET_NOW = Date.parse("2026-12-02T00:00:00.000Z");
+  const hidden = [
+    "Title,Date,Duration,Type,URL,Status,Privacy,liveBroadcastContent",
+    "當個李小龍打殭屍，結果我的貓比殭屍還危險｜《殭屍毀滅工程 Project Zomboid》,2026-11-25T13:17:53Z,1:02:00,Long Form,https://www.youtube.com/watch?v=Z7w2Vw14nc8,scheduled,,",
+    "未公開私片,2026-11-25T13:17:53Z,0:10:00,Long Form,https://www.youtube.com/watch?v=aaaaaaaaaaa,,private,",
+    "未來才公開,2026-12-20,0:10:00,Long Form,https://www.youtube.com/watch?v=bbbbbbbbbbb,,,",
+    "首播中,2026-11-01,0:10:00,Long Form,https://www.youtube.com/watch?v=ccccccccccc,,,upcoming",
+    "《陰森 The Forest》已公開,2026-11-20T10:45:05Z,0:20:00,Long Form,https://www.youtube.com/watch?v=RLLBnHS3gZo,public,,none",
+  ].join("\n");
+  const visible = videosFromCsv(hidden, SHEET_NOW);
+  const blob = JSON.stringify(visible);
+  assert.equal(visible.length, 1);
+  assert.equal(visible[0].url.endsWith("RLLBnHS3gZo"), true);
+  assert.equal(blob.includes("Z7w2Vw14nc8"), false);
+  assert.equal(blob.includes("aaaaaaaaaaa"), false);
+  assert.equal(blob.includes("當個李小龍"), false);
+  assert.equal(blob.includes("13:17:53"), false);
+  assert.equal(blob.includes("2026-11-25"), false);
+  assert.equal(blob.includes("2026-12-20"), false);
+  assert.equal(isPublicSheetRow({ title: "x", date: "2026-11-20", status: "public" }, SHEET_NOW), true);
+}
 
 // payload
 const p = buildPayload(games, Date.parse("2026-11-27T00:00:00Z"));

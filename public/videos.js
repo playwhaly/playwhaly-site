@@ -12,6 +12,7 @@
     var latest = d.latest ? [d.latest] : [];
     var more = Array.isArray(d.more) ? d.more : [];
     var all = skip ? more : latest.concat(more);
+    if (window.PW && typeof PW.publicList === "function") all = PW.publicList(all);
     return all.slice(0, count);
   }
   function load(url) {

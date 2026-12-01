@@ -59,14 +59,28 @@ function jsonResponse(data, status = 200) {
   });
 }
 
+function publicWatch() {
+  return {
+    playabilityStatus: { status: "OK" },
+    videoDetails: { isUpcoming: false, isPrivate: false, title: "public" },
+    microformat: { playerMicroformatRenderer: { isUnlisted: false } },
+  };
+}
+
 function mockFetch(handlers) {
   return async (url, init) => {
-    if (init && init.method && init.method !== "GET") {
+    const href = typeof url === "string" ? url : url.url || String(url);
+    if (init && init.method && init.method !== "GET" && init.method !== "POST") {
       return new Response("no", { status: 405 });
     }
-    const href = typeof url === "string" ? url : url.url || String(url);
     for (const [key, fn] of Object.entries(handlers)) {
       if (href.includes(key) || href === key) return fn(href, init);
+    }
+    if (href.includes("pbj=1")) {
+      return new Response(JSON.stringify(publicWatch()), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
     }
     return new Response("not found", { status: 404 });
   };
@@ -78,7 +92,16 @@ assert.equal(staticJson.more.length, 9);
 
 const parsed = parseFeed(sampleXml);
 assert.equal(parsed.length, 3);
-const picked = pickVideos(parsed);
+const NOW = Date.parse("2026-12-02T00:00:00.000Z");
+const picked = pickVideos(parsed, {
+  now: NOW,
+  factsById: new Map(parsed.filter((e) => !e.isShort).map((e) => [e.videoId, {
+    confirmedPublic: true,
+    privacy: "public",
+    liveBroadcastContent: "none",
+    publicPublishedAt: new Date(Date.parse(e.published)).toISOString(),
+  }])),
+});
 assert.equal(picked.length, 2);
 assert.equal(picked[0].title.includes("島嶼生存者"), true);
 assert.equal(picked[0].url.endsWith("gkBtjBj17FM"), true);
@@ -89,6 +112,7 @@ const fromStatic = await loadStaticPayload(
     "/data/latest.json": async () => jsonResponse(staticJson),
   }),
   "https://playwhaly.com",
+  NOW,
 );
 assert.equal(fromStatic.latest.title, staticJson.latest.title);
 assert.equal(fromStatic.more.length, 9);
@@ -104,7 +128,7 @@ const feedHit = await resolveLatest(
     "playlist_id=UULF": async () => new Response(sampleXml, { status: 200 }),
     "/data/latest.json": async () => jsonResponse(staticJson),
   }),
-  { baseUrl: "https://playwhaly.com" },
+  { baseUrl: "https://playwhaly.com", now: NOW },
 );
 assert.equal(feedHit.source, "feed");
 assert.equal(feedHit.cacheSeconds, 1800);
@@ -126,7 +150,7 @@ const feed404 = await resolveLatest(
     },
     "/data/latest.json": async () => jsonResponse(staticJson),
   }),
-  { baseUrl: "https://playwhaly.com" },
+  { baseUrl: "https://playwhaly.com", now: NOW },
 );
 assert.equal(feed404.source, "static");
 assert.equal(feed404.cacheSeconds, 300);
@@ -139,7 +163,7 @@ const channelOnly = await resolveLatest(
     "playlist_id=UULF": async () => new Response("nope", { status: 404 }),
     "channel_id=": async () => new Response(sampleXml, { status: 200 }),
   }),
-  { baseUrl: "https://playwhaly.com" },
+  { baseUrl: "https://playwhaly.com", now: NOW },
 );
 assert.equal(channelOnly.source, "feed");
 assert.equal(channelOnly.payload.more.length, 1);
@@ -150,7 +174,7 @@ const bothDead = await resolveLatest(
     "channel_id=": async () => new Response("nope", { status: 404 }),
     "/data/latest.json": async () => new Response("missing", { status: 404 }),
   }),
-  { baseUrl: "https://playwhaly.com" },
+  { baseUrl: "https://playwhaly.com", now: NOW },
 ).then(
   () => "ok",
   (err) => err.message,
