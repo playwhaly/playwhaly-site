@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { parseCsv, isAllowedCsvUrl, gamesFromCsv, summarize, loadBacklog } from "../functions/api/backlog.js";
+import { parseCsv, isAllowedCsvUrl, gamesFromCsv, summarize, loadBacklog, youtubeUrl } from "../functions/api/backlog.js";
 
 const rows = parseCsv('name_en,name_zh,status\n"Foo, Inc",測試,已完成\nBar,吧,未玩\n');
 assert.deepEqual(rows[0], ["name_en", "name_zh", "status"]);
@@ -61,7 +61,7 @@ assert.equal(games[1].completed_date, "2024-01-02");
 const PUBLIC_KEYS = new Set([
   "name_zh", "name_en", "display_name", "platform", "status",
   "genre", "release_date", "completed_date", "steam_appid",
-  "store_url", "store_label", "added_date",
+  "store_url", "store_label", "added_date", "video",
 ]);
 for (const game of games) {
   for (const key of Object.keys(game)) {
@@ -203,6 +203,56 @@ assert.equal(isAllowedCsvUrl("https://evilgoogleusercontent.com/x.csv"), false);
   const html = readFileSync(new URL("../public/backlog.html", import.meta.url), "utf8");
   assert.equal(html.includes("加入日期"), false);
 }
+
+assert.equal(youtubeUrl("https://www.youtube.com/watch?v=1w_mu_K2VmA"), "https://www.youtube.com/watch?v=1w_mu_K2VmA");
+assert.equal(youtubeUrl("https://youtu.be/1w_mu_K2VmA"), "https://youtu.be/1w_mu_K2VmA");
+assert.equal(youtubeUrl("https://evil.example/watch?v=1w_mu_K2VmA"), "");
+assert.equal(youtubeUrl("http://www.youtube.com/watch?v=1w_mu_K2VmA"), "");
+assert.equal(youtubeUrl(""), "");
+assert.equal(youtubeUrl("not a url"), "");
+
+const linked = gamesFromCsv([
+  "name_en,name_zh,影片連結,status,platforms",
+  "Raft,筏上求生,https://www.youtube.com/watch?v=1w_mu_K2VmA,已完成,PC",
+  "Nope,沒有,,未玩,PC",
+  "Evil,邪惡,https://evil.example/watch?v=1w_mu_K2VmA,未玩,PC",
+].join("\n"));
+assert.equal(linked[0].video.url, "https://www.youtube.com/watch?v=1w_mu_K2VmA");
+assert.equal("title" in linked[0].video, false);
+assert.equal(linked[1].video, undefined);
+assert.equal(linked[2].video, undefined);
+
+const uploadedCsv = [
+  "Title,Date,Duration,Type,URL",
+  "《陰森 The Forest》EP.2,2026-11-01,0:20:00,Long Form,https://www.youtube.com/watch?v=5vFKlq5HtZI",
+  "《沒有這款 Unmatched Game》EP.1,2026-10-01,0:10:00,Long Form,https://www.youtube.com/watch?v=AAAAAAAAAAA",
+].join("\n");
+const backlogCsv = [
+  "name_en,name_zh,status,platforms,影片連結",
+  "The Forest,陰森,已完成,PC,",
+  "Raft,筏上求生,已完成,PC,https://www.youtube.com/watch?v=1w_mu_K2VmA",
+  "Celeste,Celeste,未玩,PC,",
+].join("\n");
+const withUploads = await loadBacklog(
+  async (url) => ({
+    ok: true,
+    status: 200,
+    text: async () => (String(url).includes("gid=2") ? uploadedCsv : backlogCsv),
+  }),
+  {
+    csvUrl: "https://docs.google.com/spreadsheets/d/abc/pub?gid=1&output=csv",
+    uploadedUrl: "https://docs.google.com/spreadsheets/d/abc/pub?gid=2&output=csv",
+    nowMs: Date.parse("2026-11-23T00:00:00.000Z"),
+  },
+);
+assert.equal(withUploads.payload.ok, true);
+const forestRow = withUploads.payload.games.find((g) => g.name_en === "The Forest");
+assert.equal(forestRow.video.url, "https://www.youtube.com/watch?v=5vFKlq5HtZI");
+assert.equal(forestRow.video.title.includes("The Forest"), true);
+assert.equal(forestRow.videos, undefined, "the full upload list is not sent");
+const raftRow = withUploads.payload.games.find((g) => g.name_en === "Raft");
+assert.equal(raftRow.video.url, "https://www.youtube.com/watch?v=1w_mu_K2VmA", "a filled 影片連結 wins");
+assert.equal(withUploads.payload.games.find((g) => g.name_en === "Celeste").video, undefined);
 
 console.log("all backlog tests passed");
 

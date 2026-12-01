@@ -275,25 +275,71 @@
     var m = /^https:\/\/i\.ytimg\.com\/vi\/([\w-]{11})\/maxresdefault\.jpg$/.exec(t);
     return m ? "https://i.ytimg.com/vi_webp/" + m[1] + "/maxresdefault.webp" : t;
   }
-  // defer: put the address in data-src so a hidden slide does not compete with the first one.
-  function imgTag(item, extra, defer) {
-    var fb = item.thumbnailFallback || ("https://i.ytimg.com/vi/" + videoId(item.url) + "/hqdefault.jpg");
-    // maxresdefault is 1280x720; if YouTube has no maxres for a video it answers 404 and we swap to hqdefault once
-    return '<img ' + (defer ? "data-src" : "src") + '="' + esc(thumbSrc(item)) + '" data-fb="' + esc(fb) + '" onerror="this.onerror=null;this.src=this.dataset.fb" width="1280" height="720" alt="' + esc(item.title) + '" decoding="async"' + (extra || "") + ">";
+  function thumbId(item) {
+    var id = videoId(item && item.url);
+    if (/^[\w-]{11}$/.test(id)) return id;
+    var m = /\/vi(?:_webp)?\/([\w-]{11})\//.exec(String((item && item.thumbnail) || ""));
+    return m ? m[1] : "";
   }
-  function slideHTML(item, i) {
+  // Same 16:9 frame, scaled (never cropped). Keep in sync with scripts/render-static.mjs.
+  var THUMB_WIDTHS = [640, 768, 1024, 1280];
+  var HERO_SIZES = "(min-width: 901px) 640px, (min-width: 641px) min(700px, 92vw), calc(100vw - 1.5rem)";
+  var CARD_SIZES = "(min-width: 901px) 340px, (min-width: 641px) calc(50vw - 2.5rem), calc(100vw - 2.6rem)";
+  function srcsetLocal(id, ext) {
+    return THUMB_WIDTHS.map(function (w) {
+      return "/assets/home/" + id + "-" + w + "." + ext + " " + w + "w";
+    }).join(", ");
+  }
+  // YouTube's only uncropped 16:9 files: mqdefault is 320x180, maxresdefault is 1280x720.
+  function srcsetYt(id) {
+    return "https://i.ytimg.com/vi_webp/" + id + "/mqdefault.webp 320w, https://i.ytimg.com/vi_webp/" + id + "/maxresdefault.webp 1280w";
+  }
+  // defer: put the address in data-src so a hidden slide does not compete with the first one.
+  // opts.local uses the baked /assets/home derivatives (AVIF + WebP). Otherwise the live YouTube frame.
+  function imgTag(item, extra, defer, opts) {
+    var o = opts || {};
+    var id = thumbId(item);
+    var sizes = o.kind === "hero" ? HERO_SIZES : CARD_SIZES;
+    var local = !!(o.local && id);
+    var fb = (local && id) ? ("https://i.ytimg.com/vi_webp/" + id + "/maxresdefault.webp")
+      : (item.thumbnailFallback || (id ? "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg" : ""));
+    var src = local ? ("/assets/home/" + id + "-640.webp")
+      : (id ? ("https://i.ytimg.com/vi_webp/" + id + "/mqdefault.webp") : thumbSrc(item));
+    var set = local ? srcsetLocal(id, "webp") : (id ? srcsetYt(id) : "");
+    var avif = local ? srcsetLocal(id, "avif") : "";
+    var onerr = ' onerror="this.onerror=null;this.removeAttribute(\'srcset\');this.src=this.dataset.fb"';
+    var attrs = ' data-fb="' + esc(fb) + '"' + onerr + ' width="1280" height="720" alt="' + esc(item.title) + '" decoding="async"' + (extra || "");
+    var img = defer
+      ? '<img data-src="' + esc(src) + '"' + (set ? ' data-srcset="' + esc(set) + '" data-sizes="' + esc(sizes) + '"' : "") + attrs + ">"
+      : '<img src="' + esc(src) + '"' + (set ? ' srcset="' + esc(set) + '" sizes="' + esc(sizes) + '"' : "") + attrs + ">";
+    if (!avif) return img;
+    var source = defer
+      ? '<source type="image/avif" data-srcset="' + esc(avif) + '" sizes="' + esc(sizes) + '">'
+      : '<source type="image/avif" srcset="' + esc(avif) + '" sizes="' + esc(sizes) + '">';
+    return "<picture>" + source + img + "</picture>";
+  }
+  function slideHTML(item, i, opts) {
     var g = gameFromTitle(item.title);
+    var o = { local: !!(opts && opts.local), kind: "hero" };
     return '<a class="slide" href="' + esc(item.url) + '" aria-label="' + esc(item.title) + '"' + (i ? ' tabindex="-1"' : "") + ">" +
-      imgTag(item, i ? ' loading="lazy"' : ' fetchpriority="high"', !!i) +
+      imgTag(item, i ? ' loading="lazy"' : ' fetchpriority="high"', !!i, o) +
       (g ? '<span class="tag" title="' + esc(g) + '">' + esc(g) + "</span>" : "") + "</a>";
   }
-  function cardHTML(item, i) {
+  function cardHTML(item, i, opts) {
     var g = gameFromTitle(item.title);
+    var o = { local: !!(opts && opts.local), kind: "card" };
     return '<div class="cell reveal" style="--d:' + ((i % 3) * 0.1).toFixed(1) + 's"><a class="vcard" href="' + esc(item.url) + '">' +
-      '<span class="thumb">' + imgTag(item, ' loading="lazy"') + (g ? '<span class="game" title="' + esc(g) + '">' + esc(g) + "</span>" : "") + '<span class="play" aria-hidden="true"></span></span>' +
+      '<span class="thumb">' + imgTag(item, ' loading="lazy"', false, o) + (g ? '<span class="game" title="' + esc(g) + '">' + esc(g) + "</span>" : "") + '<span class="play" aria-hidden="true"></span></span>' +
       '<span class="vtitle">' + esc(item.title) + '</span><span class="vdate">' + esc(formatMD(item.published)) + "</span></a></div>";
   }
-  function slidesHTML(items) { return items.slice(0, 3).map(slideHTML).join("\n"); }
+  function slidesHTML(items, opts) { return items.slice(0, 3).map(function (item, i) { return slideHTML(item, i, opts); }).join("\n"); }
+  function heroPreload(item, opts) {
+    var id = thumbId(item);
+    if (opts && opts.local && id) {
+      return '<link rel="preload" as="image" type="image/avif" imagesrcset="' + esc(srcsetLocal(id, "avif")) + '" imagesizes="' + esc(HERO_SIZES) + '" fetchpriority="high">';
+    }
+    return '<link rel="preload" as="image" href="' + esc(thumbSrc(item)) + '" fetchpriority="high">';
+  }
   // Same videos in the same order as what is already on the page? Then the baked HTML stays,
   // so the hero image is not swapped for a new element (that delayed the LCP paint by seconds).
   function sameLinks(container, selector, items) {
@@ -303,7 +349,7 @@
     for (var i = 0; i < items.length; i++) if (have[i] !== items[i].url) return false;
     return true;
   }
-  function cardsHTML(items) { return items.map(cardHTML).join("\n"); }
+  function cardsHTML(items, opts) { return items.map(function (item, i) { return cardHTML(item, i, opts); }).join("\n"); }
 
-  return { esc: esc, slidesHTML: slidesHTML, cardsHTML: cardsHTML, sgtDay: sgtDay, dayNum: dayNum, formatMD: formatMD, formatEndsSGT: formatEndsSGT, sameLinks: sameLinks, thumbSrc: thumbSrc, followHTML: followHTML, remainingFree: remainingFree, FREE_PAGE_SIZE: FREE_PAGE_SIZE, needsFreePager: needsFreePager, sliceFreeGames: sliceFreeGames, freePagerPages: freePagerPages, nextLongVideo: nextLongVideo, gameFromTitle: gameFromTitle, englishGameName: englishGameName, gameChipFromTitle: gameChipFromTitle, newGamesFromTitles: newGamesFromTitles, findGame: findGame, chipGames: chipGames, videoId: videoId, GAMES: GAMES };
+  return { esc: esc, slidesHTML: slidesHTML, cardsHTML: cardsHTML, heroPreload: heroPreload, THUMB_WIDTHS: THUMB_WIDTHS, sgtDay: sgtDay, dayNum: dayNum, formatMD: formatMD, formatEndsSGT: formatEndsSGT, sameLinks: sameLinks, thumbSrc: thumbSrc, followHTML: followHTML, remainingFree: remainingFree, FREE_PAGE_SIZE: FREE_PAGE_SIZE, needsFreePager: needsFreePager, sliceFreeGames: sliceFreeGames, freePagerPages: freePagerPages, nextLongVideo: nextLongVideo, gameFromTitle: gameFromTitle, englishGameName: englishGameName, gameChipFromTitle: gameChipFromTitle, newGamesFromTitles: newGamesFromTitles, findGame: findGame, chipGames: chipGames, videoId: videoId, GAMES: GAMES };
 });

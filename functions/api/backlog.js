@@ -1,3 +1,5 @@
+import { attachVideos, videosFromCsv } from "./tier.js";
+
 const FETCH_MS = 8000;
 const CACHE_SECONDS = 600;
 const UA = "playwhaly.com/backlog (https://playwhaly.com/)";
@@ -23,6 +25,10 @@ const HEADER_MAP = {
   public: "public",
   store_url: "store_url",
   store_label: "store_label",
+  影片連結: "video_url",
+  video_url: "video_url",
+  video: "video_url",
+  youtube_url: "video_url",
   顯示名稱: "display_name",
   English_name: "name_en",
   english_name: "name_en",
@@ -175,6 +181,18 @@ function isPrivateValue(value) {
   return v === "0" || v === "false" || v === "no" || v === "n" || v === "私密" || v === "hidden" || v === "private";
 }
 
+// Optional 影片連結 cell: only an https YouTube URL becomes a chip. Anything else is dropped.
+export function youtubeUrl(raw) {
+  const s = String(raw || "").trim();
+  if (!s || s.length > 500 || /[\s<>]/.test(s)) return "";
+  let u;
+  try { u = new URL(s); } catch { return ""; }
+  if (u.protocol !== "https:" || u.username || u.password) return "";
+  const h = u.hostname.toLowerCase();
+  if (h === "youtu.be" || h === "youtube.com" || h.endsWith(".youtube.com")) return u.href;
+  return "";
+}
+
 function steamAppId(game) {
   if (game.steam_appid && /^\d+$/.test(String(game.steam_appid))) return String(game.steam_appid);
   const src = String(game.sources || "").toLowerCase();
@@ -222,6 +240,8 @@ export function gamesFromCsv(text) {
       game.store_url = "https://store.steampowered.com/app/" + appid + "/";
       game.store_label = "在 Steam 看看";
     }
+    const video = youtubeUrl(raw.video_url);
+    if (video) game.video = { url: video };
     games.push(game);
   }
   return games;
@@ -286,6 +306,25 @@ function jsonResponse(body, status, cacheSeconds) {
   });
 }
 
+// Prefer a hand-checked 影片連結. Otherwise attach the newest matching upload from UploadedPublic.
+async function attachUploadedVideos(games, uploadedUrl, fetchImpl) {
+  if (!uploadedUrl || !isAllowedCsvUrl(uploadedUrl)) return;
+  let list;
+  try {
+    list = videosFromCsv(await fetchAllowed(uploadedUrl, fetchImpl || fetch, UA));
+  } catch {
+    return;
+  }
+  attachVideos(games, list);
+  for (const g of games) {
+    const vids = g.videos;
+    delete g.videos;
+    if (!g.video && Array.isArray(vids) && vids[0] && vids[0].url) {
+      g.video = { url: vids[0].url, title: vids[0].title || "" };
+    }
+  }
+}
+
 export async function loadBacklog(fetchImpl, options) {
   const url = options && options.csvUrl;
   if (!url) {
@@ -311,6 +350,7 @@ export async function loadBacklog(fetchImpl, options) {
   try {
     const text = await fetchAllowed(url, fetchImpl || fetch);
     const games = gamesFromCsv(text);
+    await attachUploadedVideos(games, options && options.uploadedUrl, fetchImpl);
     const extra = summarize(games);
     return {
       payload: {
@@ -347,15 +387,17 @@ export async function onRequest(context) {
   }
   const env = context.env || {};
   const csvUrl = env.BACKLOG_CSV_URL || "";
+  const uploadedUrl = env.UPLOADED_CSV_URL || "";
   const now = Date.now();
+  const key = csvUrl + "\n" + uploadedUrl;
   const statsOnly = new URL(context.request.url).searchParams.get("view") === "stats";
   const shape = (body) => (statsOnly ? statsView(body) : body);
-  if (memoryCache.body && now - memoryCache.at < CACHE_SECONDS * 1000 && memoryCache.url === csvUrl) {
+  if (memoryCache.body && now - memoryCache.at < CACHE_SECONDS * 1000 && memoryCache.key === key) {
     return jsonResponse(shape(memoryCache.body), 200, CACHE_SECONDS);
   }
-  const resolved = await loadBacklog(fetch, { csvUrl, nowMs: now });
+  const resolved = await loadBacklog(fetch, { csvUrl, uploadedUrl, nowMs: now });
   if (resolved.payload.ok) {
-    memoryCache = { at: now, url: csvUrl, body: resolved.payload };
+    memoryCache = { at: now, key, body: resolved.payload };
   }
   return jsonResponse(shape(resolved.payload), 200, resolved.cacheSeconds);
 }

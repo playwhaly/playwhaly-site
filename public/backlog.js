@@ -116,11 +116,33 @@
     return 2 + (shownCols.platform ? 1 : 0) + (shownCols.genre ? 1 : 0);
   }
 
+  function isYoutube(url) {
+    try {
+      var u = new URL(String(url || ""));
+      if (u.protocol !== "https:") return false;
+      var h = u.hostname.toLowerCase();
+      return h === "youtu.be" || h === "youtube.com" || h.slice(-12) === ".youtube.com";
+    } catch (e) { return false; }
+  }
+
+  function videoChip(g) {
+    var v = g && g.video;
+    var url = v && v.url;
+    if (!isYoutube(url)) return "";
+    var title = String((v && v.title) || "").trim();
+    var name = (g.name_zh || g.name_en || g.display_name || "").trim();
+    var aria = title ? ("看影片：" + title) : ("看影片：" + name);
+    return '<a class="vid-chip" href="' + U.esc(url) + '" target="_blank" rel="noopener noreferrer" title="' +
+      U.esc(title || "看影片") + '" aria-label="' + U.esc(aria) + '"><span aria-hidden="true">▶</span> 看影片</a>';
+  }
+
   function rowHtml(g) {
     var name = U.fullName(g);
     var genreLabel = U.genresLabel(g.genre);
     var plat = g.platform || "—";
-    return '<tr><td class="col-name" title="' + U.esc(name) + '">' + U.displayName(g) + "</td>" +
+    var chip = videoChip(g);
+    var nameHtml = chip ? '<div class="name-line">' + U.displayName(g) + chip + "</div>" : U.displayName(g);
+    return '<tr><td class="col-name" title="' + U.esc(name) + '">' + nameHtml + "</td>" +
       (shownCols.platform ? '<td class="col-platform" title="' + U.esc(plat) + '">' + U.esc(plat) + "</td>" : "") +
       (shownCols.genre ? '<td class="col-genre" title="' + U.esc(genreLabel) + '">' + U.esc(genreLabel) + "</td>" : "") +
       '<td class="col-status">' + U.statusChip(g.status) + "</td></tr>";
@@ -129,12 +151,14 @@
   function cardHtml(g) {
     var name = U.fullName(g);
     var genreLabel = U.genresLabel(g.genre);
+    var chip = videoChip(g);
     return '<article class="game-card" title="' + U.esc(name) + '">' +
       U.displayName(g) +
       '<div class="game-card-meta">' +
       (shownCols.platform ? "<span>" + U.esc(g.platform || "—") + "</span>" : "") +
       (shownCols.genre ? "<span>" + U.esc(genreLabel) + "</span>" : "") +
       U.statusChip(g.status) +
+      chip +
       "</div></article>";
   }
 
