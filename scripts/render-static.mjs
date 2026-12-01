@@ -9,7 +9,11 @@ const PW = createRequire(import.meta.url)("../public/lib.js");
 const data = JSON.parse(readFileSync(new URL("../public/data/latest.json", import.meta.url), "utf8"));
 const file = new URL("../public/index.html", import.meta.url);
 let html = readFileSync(file, "utf8");
-const all = [data.latest, ...data.more];
+const now = Date.now();
+const all = PW.publicList([data.latest, ...data.more], now);
+if (!all.length) throw new Error("no public videos in latest.json");
+const latest = all[0];
+const more = all.slice(1);
 
 function run(cmd, args) {
   return new Promise((resolve, reject) => {
@@ -83,16 +87,16 @@ const swap = (name, body) => {
 };
 const local = { local: true };
 swap("hero-slides", PW.slidesHTML(all, local));
-swap("video-cards", PW.cardsHTML(data.more, local));
-const game = PW.gameFromTitle(data.latest.title);
-swap("latest-badge", `<span class="badge-text">最新上傳 · ${PW.esc(game)} · ${PW.formatMD(data.latest.published)}</span>`);
-const latestUrl = data.latest.url;
+swap("video-cards", PW.cardsHTML(more, local));
+const game = PW.gameFromTitle(latest.title);
+swap("latest-badge", `<span class="badge-text">最新上傳 · ${PW.esc(game)} · ${PW.formatMD(latest.published)}</span>`);
+const latestUrl = latest.url;
 html = html.replace(
   /(<a class="badge latest" id="latest-badge-link" href=")[^"]+"/,
   "$1" + latestUrl + '"',
 );
 // Preload the first hero image so the browser starts it before CSS and scripts.
-swap("hero-preload", PW.heroPreload(data.latest, local));
+swap("hero-preload", PW.heroPreload(latest, local));
 writeFileSync(file, html);
 
 // /backlog shows the 3 newest videos (including the latest). Bake them in so the page does not

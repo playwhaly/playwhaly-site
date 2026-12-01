@@ -6,9 +6,10 @@
 })(typeof self !== "undefined" ? self : this, function () {
   var DAY = 86400000;
   var WD = ["日", "一", "二", "三", "四", "五", "六"];
-  var TZ = "Asia/Singapore";
+  // Taipei and Singapore share this clock (UTC+8, no daylight saving).
+  var TZ = "Asia/Taipei";
 
-  // 'YYYY-MM-DD' for a Date or ISO string, in Asia/Singapore
+  // 'YYYY-MM-DD' for a Date or ISO string, in Asia/Taipei (same civil time as Asia/Singapore)
   function sgtDay(value) {
     var d = value instanceof Date ? value : new Date(value);
     return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
@@ -332,6 +333,146 @@
       '<span class="thumb">' + imgTag(item, ' loading="lazy"', false, o) + (g ? '<span class="game" title="' + esc(g) + '">' + esc(g) + "</span>" : "") + '<span class="play" aria-hidden="true"></span></span>' +
       '<span class="vtitle">' + esc(item.title) + '</span><span class="vdate">' + esc(formatMD(item.published)) + "</span></a></div>";
   }
+  var PREMIERE_WINDOW_MS = 3 * 60 * 60 * 1000;
+  var WD_EN = { Sun: "日", Mon: "一", Tue: "二", Wed: "三", Thu: "四", Fri: "五", Sat: "六" };
+
+  function atMs(value) {
+    if (value instanceof Date) return value.getTime();
+    if (typeof value === "number") return value;
+    return Date.parse(value);
+  }
+
+  function taipeiParts(value) {
+    var ms = atMs(value);
+    if (!isFinite(ms)) return null;
+    var parts = {};
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: TZ,
+      weekday: "short",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23"
+    }).formatToParts(new Date(ms)).forEach(function (p) {
+      if (p.type !== "literal") parts[p.type] = p.value;
+    });
+    if (parts.hour === "24") parts.hour = "00";
+    return parts;
+  }
+
+  // 12月4日（五）
+  function premiereDateLabel(value) {
+    var p = taipeiParts(value);
+    if (!p || !WD_EN[p.weekday]) return "";
+    return Number(p.month) + "月" + Number(p.day) + "日（" + WD_EN[p.weekday] + "）";
+  }
+
+  // 12月4日（五）18:45
+  function formatPremiereWhen(value) {
+    var p = taipeiParts(value);
+    var label = premiereDateLabel(value);
+    if (!p || !label) return "";
+    return label + p.hour + ":" + p.minute;
+  }
+
+  // "upcoming" before start, "live" from start through start+3h (or when the source says live), else "none".
+  function premierePhase(start, now, sourceLive) {
+    var s = atMs(start);
+    var t = now == null ? Date.now() : atMs(now);
+    if (!isFinite(s) || !isFinite(t)) return "none";
+    if (t >= s + PREMIERE_WINDOW_MS) return "none";
+    if (sourceLive || t >= s) return "live";
+    return "upcoming";
+  }
+
+  function countdownZh(start, now) {
+    var s = atMs(start);
+    var t = now == null ? Date.now() : atMs(now);
+    if (!isFinite(s) || !isFinite(t) || s <= t) return "";
+    var mins = Math.floor((s - t) / 60000);
+    var d = Math.floor(mins / 1440);
+    var h = Math.floor((mins % 1440) / 60);
+    var m = mins % 60;
+    var bits = [];
+    if (d) bits.push(d + " 天");
+    if (d || h) bits.push(h + " 時");
+    bits.push(m + " 分");
+    return bits.join(" ");
+  }
+
+  function blockedRelease(value) {
+    return /scheduled|private|unlisted|upcoming|premiere|draft|unavailable|unpublished/i.test(String(value || ""));
+  }
+
+  // Hero, cards and the static bake all go through this. Future, scheduled, private and unlisted rows drop out.
+  // When a premiere start is already in the past, that start is the public date, not an earlier upload stamp.
+  function publicList(items, now) {
+    var t = now == null ? Date.now() : atMs(now);
+    if (!isFinite(t)) t = Date.now();
+    var out = [];
+    (items || []).forEach(function (item) {
+      if (!item || !item.title || !item.url) return;
+      var live = String(item.liveBroadcastContent || "none").toLowerCase();
+      if (live === "upcoming" || live === "live") return;
+      if (blockedRelease(item.privacy) || blockedRelease(item.status)) return;
+      var start = Date.parse(item.scheduledStartTime || "");
+      if (isFinite(start) && start > t) return;
+      var ms = Date.parse(item.published);
+      if (!isFinite(start) && (!isFinite(ms) || ms > t)) return;
+      var publishedMs = isFinite(start) && start <= t ? start : ms;
+      if (!isFinite(publishedMs) || publishedMs > t) return;
+      out.push({
+        title: item.title,
+        url: item.url,
+        published: new Date(publishedMs).toISOString(),
+        thumbnail: item.thumbnail,
+        thumbnailFallback: item.thumbnailFallback
+      });
+    });
+    return out;
+  }
+
+  // While a premiere card is showing, the schedule line uses that Taipei date so the two cannot disagree.
+  function nextText(schedule, premiere, now) {
+    var base = nextLongVideo(schedule);
+    if (!premiere || !premiere.startTime) return base.text;
+    var phase = premierePhase(premiere.startTime, now, premiere.phase === "live" || premiere.live === true);
+    if (phase === "none") return base.text;
+    var label = premiereDateLabel(premiere.startTime);
+    return label ? "下一部長片：" + label : base.text;
+  }
+
+  function icsEscape(text) {
+    return String(text || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+  }
+  function icsUtc(ms) {
+    return new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  }
+  function premiereIcs(p, now) {
+    var start = atMs(p && p.startTime);
+    if (!isFinite(start) || !p || !p.videoId) return "";
+    var t = now == null ? Date.now() : atMs(now);
+    var end = start + PREMIERE_WINDOW_MS;
+    return [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//playwhaly.com//premiere//ZH",
+      "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH",
+      "BEGIN:VEVENT",
+      "UID:" + p.videoId + "@playwhaly.com",
+      "DTSTAMP:" + icsUtc(isFinite(t) ? t : start),
+      "DTSTART:" + icsUtc(start),
+      "DTEND:" + icsUtc(end),
+      "SUMMARY:" + icsEscape("首播：" + (p.title || "")),
+      "URL:https://www.youtube.com/watch?v=" + p.videoId,
+      "END:VEVENT",
+      "END:VCALENDAR"
+    ].join("\r\n") + "\r\n";
+  }
+
   function slidesHTML(items, opts) { return items.slice(0, 3).map(function (item, i) { return slideHTML(item, i, opts); }).join("\n"); }
   function heroPreload(item, opts) {
     var id = thumbId(item);
@@ -351,5 +492,5 @@
   }
   function cardsHTML(items, opts) { return items.map(function (item, i) { return cardHTML(item, i, opts); }).join("\n"); }
 
-  return { esc: esc, slidesHTML: slidesHTML, cardsHTML: cardsHTML, heroPreload: heroPreload, THUMB_WIDTHS: THUMB_WIDTHS, sgtDay: sgtDay, dayNum: dayNum, formatMD: formatMD, formatEndsSGT: formatEndsSGT, sameLinks: sameLinks, thumbSrc: thumbSrc, followHTML: followHTML, remainingFree: remainingFree, FREE_PAGE_SIZE: FREE_PAGE_SIZE, needsFreePager: needsFreePager, sliceFreeGames: sliceFreeGames, freePagerPages: freePagerPages, nextLongVideo: nextLongVideo, gameFromTitle: gameFromTitle, englishGameName: englishGameName, gameChipFromTitle: gameChipFromTitle, newGamesFromTitles: newGamesFromTitles, findGame: findGame, chipGames: chipGames, videoId: videoId, GAMES: GAMES };
+  return { esc: esc, slidesHTML: slidesHTML, cardsHTML: cardsHTML, heroPreload: heroPreload, THUMB_WIDTHS: THUMB_WIDTHS, sgtDay: sgtDay, dayNum: dayNum, formatMD: formatMD, formatEndsSGT: formatEndsSGT, sameLinks: sameLinks, thumbSrc: thumbSrc, followHTML: followHTML, remainingFree: remainingFree, FREE_PAGE_SIZE: FREE_PAGE_SIZE, needsFreePager: needsFreePager, sliceFreeGames: sliceFreeGames, freePagerPages: freePagerPages, nextLongVideo: nextLongVideo, nextText: nextText, premiereDateLabel: premiereDateLabel, formatPremiereWhen: formatPremiereWhen, premierePhase: premierePhase, countdownZh: countdownZh, publicList: publicList, premiereIcs: premiereIcs, gameFromTitle: gameFromTitle, englishGameName: englishGameName, gameChipFromTitle: gameChipFromTitle, newGamesFromTitles: newGamesFromTitles, findGame: findGame, chipGames: chipGames, videoId: videoId, GAMES: GAMES };
 });

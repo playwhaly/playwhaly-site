@@ -23,6 +23,46 @@ assert.equal(PW.gameFromTitle("《測試遊戲 Test Game》開場測試"), "測�
 assert.equal(PW.gameFromTitle("《陰森 The Forest》這根本是恐怖遊戲！"), "陰森 The Forest");
 assert.equal(PW.gameFromTitle("《麥塊 Minecraft》舊名"), "當個創世神 Minecraft", "aliases map to the current name");
 assert.equal(PW.videoId("https://www.youtube.com/watch?v=gkBtjBj17FM"), "gkBtjBj17FM");
+assert.equal(PW.formatPremiereWhen("2026-12-04T10:45:00.000Z"), "12月4日（五）18:45");
+assert.equal(PW.premiereDateLabel("2026-12-04T10:45:00.000Z"), "12月4日（五）");
+assert.equal(PW.countdownZh("2026-12-04T10:45:00.000Z", Date.parse("2026-12-02T04:00:00.000Z")), "2 天 6 時 45 分");
+assert.equal(PW.premierePhase("2026-12-04T10:45:00.000Z", Date.parse("2026-12-02T04:00:00.000Z")), "upcoming");
+assert.equal(PW.premierePhase("2026-12-04T10:45:00.000Z", Date.parse("2026-12-04T11:00:00.000Z")), "live");
+assert.equal(PW.premierePhase("2026-12-04T10:45:00.000Z", Date.parse("2026-12-04T14:00:00.000Z")), "none", "three hours after start");
+assert.equal(PW.nextText(
+  { today: "2026-11-28", anchor: "2026-11-06", everyDays: 14, lastUpload: "2026-11-20" },
+  { startTime: "2026-12-05T12:00:00.000Z" },
+  Date.parse("2026-11-28T04:00:00.000Z"),
+), "下一部長片：12月5日（六）", "premiere date replaces a conflicting schedule date");
+assert.equal(PW.nextText(
+  { today: "2026-11-28", anchor: "2026-11-06", everyDays: 14, lastUpload: "2026-11-20" },
+  { startTime: "2026-12-04T10:45:00.000Z" },
+  Date.parse("2026-11-28T04:00:00.000Z"),
+), "下一部長片：12月4日（五）");
+{
+  const upload = "2026-11-25T13:17:53.000Z";
+  const secret = {
+    title: "當個李小龍打殭屍",
+    url: "https://www.youtube.com/watch?v=Z7w2Vw14nc8",
+    published: upload,
+    liveBroadcastContent: "upcoming",
+    thumbnail: "https://i.ytimg.com/vi/Z7w2Vw14nc8/maxresdefault.jpg",
+  };
+  const kept = PW.publicList([
+    secret,
+    { title: "公開", url: "https://www.youtube.com/watch?v=RLLBnHS3gZo", published: "2026-11-20T10:45:05.000Z", thumbnail: "https://i.ytimg.com/vi/RLLBnHS3gZo/maxresdefault.jpg" },
+  ], Date.parse("2026-12-02T00:00:00.000Z"));
+  const html = PW.slidesHTML(kept) + PW.cardsHTML(kept) + kept.map((v) => PW.formatMD(v.published)).join(" ");
+  assert.equal(html.includes("Z7w2Vw14nc8"), false);
+  assert.equal(html.includes("當個李小龍"), false);
+  assert.equal(html.includes("2026-11-25"), false);
+  assert.equal(html.includes("11月25日"), false);
+  assert.equal(kept[0].url.endsWith("RLLBnHS3gZo"), true);
+  const ics = PW.premiereIcs({ videoId: "Z7w2Vw14nc8", title: "首播片", startTime: "2026-12-04T10:45:00.000Z" }, Date.parse("2026-12-02T00:00:00.000Z"));
+  assert.match(ics, /DTSTART:20261204T104500Z/);
+  assert.equal(ics.includes("20261125"), false);
+  assert.equal(ics.includes(upload), false);
+}
 
 // Bug 1: "Where the forest ends" must not become The Forest
 assert.equal(PW.gameFromTitle("《森林盡頭 Where the forest ends》第一集"), "森林盡頭 Where the forest ends");

@@ -50,6 +50,7 @@ Twitch values and the backlog CSV belong under Variables and Secrets, Production
 | `FREE_GAMES_HISTORY` | KV namespace binding | Optional. Remembers distinct free games already listed, so `/free` can show 「已整理 N 款免費遊戲」, and keeps recently ended titles for a few weeks. If this binding is missing, the counter and the 「最近結束」 block are hidden. Do not invent a number. A leftover name `FREE_GAMES_SEEN` is also accepted. |
 | `BLOG_POSTS` | KV namespace binding | Optional. Weekly recap JSON at key `posts`. If this binding is missing or unreadable, `/api/blog`, `/blog/recap-YYYY-MM-DD` and `/blog/rss.xml` fall back to `public/data/blog/posts.json`. |
 | `AMIAO_HISTORY` | KV namespace binding | Optional. 阿喵 version history at key `versions`. If this binding is missing or unreadable, `/api/amiao` falls back to `public/data/amiao-versions.json`. To add a test video later, append `{url, title, published}` to that version's `videos` array. A leftover `youtube_url` is treated as a single video if `videos` is empty. |
+| `PREMIERE` | KV namespace binding | Optional. Homepage premiere card, key `premiere`. If this binding is missing, `/api/premiere` uses the public YouTube premiere instead. There is no write endpoint. |
 
 Without the Twitch secrets, `/api/live` just answers `{"live":false}`, and the site works as normal. No variable is needed for the video feed.
 
@@ -82,7 +83,19 @@ Placeholder stills may ship in `public/assets/amiao/` until licensed art is read
 
 ## How the pieces work
 
-- `functions/api/latest.js` reads the YouTube RSS feed (long videos only, playlist `UULF...`, then the channel feed as backup). No API key. Edge cache 30 min. Thumbnails are `maxresdefault.jpg` with an `hqdefault.jpg` fallback (`thumbnailFallback`).
+- `functions/api/latest.js` reads the YouTube RSS feed (long videos only, playlist `UULF...`, then the channel feed as backup). No API key. Edge cache 30 min. Thumbnails are `maxresdefault.jpg` with an `hqdefault.jpg` fallback (`thumbnailFallback`). RSS `<published>` on a premiere is the private upload time, so the newest rows are checked against YouTube's public watch data before they can be the hero or a card. A video is shown only when it is already public (`liveBroadcastContent` `none`, publish time already reached). Scheduled, private, unlisted and still-upcoming rows are left out. The date on the pill is that public time, in Asia/Taipei (same clock as Singapore). The upload time is never returned. If the check cannot tell, the row is skipped and the committed `public/data/latest.json` list is used. `node scripts/render-static.mjs` drops future-dated and non-public rows before it bakes the no-JavaScript HTML.
+- `functions/api/premiere.js` is `GET /api/premiere`. It returns the current premiere object, or `null`. The object is `{ videoId, title, startTime, thumbnail, thumbnailFallback, url, phase }` where `phase` is `upcoming` or `live`, and `startTime` is the public premiere start (ISO, UTC). It never includes the upload time. A KV value at key `premiere` wins while `startTime` is still in the future, and through the three hours after it starts. Otherwise the same YouTube watch data is used (`liveBroadcastContent` `upcoming`, or `scheduledStartTime`, or a `<published>` time that is still in the future). From `startTime` until three hours later, or when YouTube says the premiere is live, the card switches to 首播中. After that the card is gone. n8n (or the owner) can write the key later; the site only reads it:
+
+  ```json
+  {
+    "videoId": "XXXXXXXXXXX",
+    "title": "影片標題",
+    "startTime": "2026-12-04T10:45:00.000Z",
+    "thumbnail": "https://i.ytimg.com/vi/XXXXXXXXXXX/maxresdefault.jpg"
+  }
+  ```
+
+  `startTime` is the premiere start, not the time the file was uploaded. `thumbnail` is optional. Do not write `publishedAt`, `uploadDate`, or any other upload timestamp. Bind the namespace as `PREMIERE`.
 - `functions/api/live.js` asks Twitch whether the channel is live, server side only. Edge cache 60 s. The browser never sees a token.
 - `functions/api/free-games.js` powers `/free` (and `/free-games.xml`). GamerPower (all giveaway types, one request) is the source of which items appear. Every claim link is followed server side and must land on an official page, or the item is dropped. Anything that still points at gamerpower.com is dropped too.
   - `games`: PC games (plus PC VR on the Meta store, and console stores if they ever appear) whose claim lands on an official store: Epic, Steam, GOG, itch.io, IndieGala, STOVE, Meta, Ubisoft, EA, Battle.net, PlayStation, Xbox or Nintendo. Game keys handed out by third-party sites are skipped.
