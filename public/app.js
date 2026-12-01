@@ -186,7 +186,15 @@
   var pageLoaded = document.readyState === "complete";
   function wakeSlides() {
     if (!pageLoaded) return;
+    [].forEach.call(document.querySelectorAll(".hero .stage source[data-srcset]"), function (el) {
+      el.srcset = el.getAttribute("data-srcset");
+      el.removeAttribute("data-srcset");
+    });
     [].forEach.call(document.querySelectorAll(".hero .stage img[data-src]"), function (img) {
+      var set = img.getAttribute("data-srcset");
+      var sizes = img.getAttribute("data-sizes");
+      if (set) { img.srcset = set; img.removeAttribute("data-srcset"); }
+      if (sizes) { img.sizes = sizes; img.removeAttribute("data-sizes"); }
       img.src = img.getAttribute("data-src");
       img.removeAttribute("data-src");
     });
