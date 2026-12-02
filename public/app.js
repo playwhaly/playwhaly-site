@@ -209,6 +209,10 @@
     var today = q && isPreviewHost ? q[1] : PW.sgtDay(new Date());
     var now = q && isPreviewHost ? Date.parse(q[1] + "T04:00:00.000Z") : Date.now();
     el.textContent = PW.nextText({ today: today, anchor: SCHEDULE_ANCHOR, everyDays: SCHEDULE_EVERY_DAYS, lastUpload: lastUpload }, premiere, now);
+    var line = $("#next-video");
+    var card = $("#premiere");
+    // Hide the calendar line whenever the premiere card is on screen; show it again when the card is hidden.
+    if (line) line.hidden = !!(card && !card.hidden);
   }
 
   function premierePhaseNow() {
