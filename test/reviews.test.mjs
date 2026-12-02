@@ -40,7 +40,7 @@ assert.equal(plain.review, undefined);
 const html = renderGamePage(hades, "https://playwhaly.com");
 assert.match(html, /aria-label="評測"/);
 assert.match(html, /class="game-review">好玩\n&lt;script&gt;</);
-assert.equal((html.match(/<script/g) || []).length, 2);
+assert.equal((html.match(/<script/g) || []).length, 3);
 assert.match(html, /"@type":"Review"/);
 assert.equal(html.includes("uploadDate"), false);
 assert.equal(html.includes("不該出現"), false);

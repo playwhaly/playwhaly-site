@@ -422,6 +422,7 @@ export function renderPostPage(post, origin) {
   </footer>
 </div>
 <aside id="amiao-corner" hidden></aside>
+<script src="/nav-more.js" defer></script>
 <script src="/amiao.js" defer></script>
 </body>
 </html>

@@ -28,16 +28,16 @@ function pill(href, label, current) {
 
 export function siteNav(current) {
   const moreActive = MORE.some(([href]) => isCurrent(href, current));
-  const summaryCls = "pill keep" + (moreActive ? " is-active" : "");
+  const btnCls = "pill keep nav-more-btn" + (moreActive ? " is-active" : "");
   const items = PRIMARY.map(([href, label]) => "      " + pill(href, label, current)).join("\n");
   const moreItems = MORE.map(([href, label]) => "        " + pill(href, label, current)).join("\n");
   return `    <nav aria-label="頁面">
 ${items}
-      <details class="nav-more">
-        <summary class="${summaryCls}">更多</summary>
-        <div class="nav-more-menu">
+      <div class="nav-more">
+        <button type="button" class="${btnCls}" aria-expanded="false" aria-haspopup="true" aria-controls="nav-more-menu">更多</button>
+        <div id="nav-more-menu" class="nav-more-menu" hidden>
 ${moreItems}
         </div>
-      </details>
+      </div>
     </nav>`;
 }

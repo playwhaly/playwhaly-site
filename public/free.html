@@ -36,14 +36,14 @@
       <a class="pill keep is-active" aria-current="page" href="/free">限時免費</a>
       <a class="pill keep" href="/tier">遊戲分級</a>
       <a class="pill keep" href="/reviews">評測</a>
-      <details class="nav-more">
-        <summary class="pill keep">更多</summary>
-        <div class="nav-more-menu">
+      <div class="nav-more">
+        <button type="button" class="pill keep nav-more-btn" aria-expanded="false" aria-haspopup="true" aria-controls="nav-more-menu">更多</button>
+        <div id="nav-more-menu" class="nav-more-menu" hidden>
           <a class="pill keep" href="/blog">部落格</a>
           <a class="pill keep" href="/backlog">遊戲清單</a>
           <a class="pill keep" href="/amiao">阿喵成長史</a>
         </div>
-      </details>
+      </div>
     </nav>
   </header>
 
@@ -124,6 +124,7 @@
 <script src="/lib.js"></script>
 <script src="/free.js"></script>
 <aside id="amiao-corner" hidden></aside>
+<script src="/nav-more.js" defer></script>
 <script src="/amiao.js" defer></script>
 </body>
 </html>
