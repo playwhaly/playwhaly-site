@@ -377,7 +377,7 @@ export async function onRequest(context) {
   const env = context.env || {};
   const tierUrl = env.TIER_CSV_URL || "";
   const uploadedUrl = env.UPLOADED_CSV_URL || "";
-  const key = tierUrl + "|" + uploadedUrl;
+  const key = tierUrl + "|" + uploadedUrl + "|" + (env.BACKLOG_CSV_URL || "");
   const now = Date.now();
   const statsOnly = new URL(context.request.url).searchParams.get("view") === "stats";
   const shape = (body) => (statsOnly ? statsView(body) : body);
@@ -385,6 +385,32 @@ export async function onRequest(context) {
     return jsonResponse(shape(memoryCache.body), 200, CACHE_SECONDS);
   }
   const resolved = await loadTier(fetch, { tierUrl, uploadedUrl, nowMs: now });
+  if (resolved.payload.ok && Array.isArray(resolved.payload.games)) {
+    try {
+      const { loadGamePages, attachSlugs, overlapsHidden } = await import("../lib/game-catalog.js");
+      const catalog = await loadGamePages(fetch, {
+        backlogUrl: env.BACKLOG_CSV_URL || "",
+        tierUrl,
+        uploadedUrl,
+        env,
+      });
+      if (catalog.ok) {
+        const hidden = catalog.hiddenGames || [];
+        if (hidden.length) {
+          const kept = resolved.payload.games.filter((game) => !overlapsHidden(game, hidden));
+          if (kept.length !== resolved.payload.games.length) {
+            const rebuilt = buildPayload(kept, now);
+            resolved.payload.games = rebuilt.games;
+            resolved.payload.years = rebuilt.years;
+            resolved.payload.stats = rebuilt.stats;
+          }
+        }
+        attachSlugs(resolved.payload.games, catalog.pages);
+      }
+    } catch {
+      // Tiers still render if a per-game link cannot be built this time.
+    }
+  }
   if (resolved.payload.ok) memoryCache = { at: now, key, body: resolved.payload };
   return jsonResponse(shape(resolved.payload), 200, resolved.cacheSeconds);
 }

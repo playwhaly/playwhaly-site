@@ -79,6 +79,8 @@
     var names = zh
       ? '<span class="gz">' + esc(zh) + '</span><span class="ge" lang="en">' + esc(en) + "</span>"
       : '<span class="gz" lang="en">' + esc(en) + "</span>";
+    var href = U.gameHref(g);
+    if (href) names = '<a class="game-link" href="' + esc(href) + '">' + names + "</a>";
     return '<article class="tier-card' + (g.steam_appid || g.cover ? " has-cover" : "") + '">' +
       coverHtml(g) +
       '<div class="tier-body"><h3 class="tier-name">' + names + "</h3>" +

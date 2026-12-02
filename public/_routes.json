@@ -3,11 +3,12 @@
   "include": [
     "/api/*",
     "/free-games.xml",
-    "/blog/*"
+    "/blog/*",
+    "/game/*",
+    "/sitemap.xml"
   ],
   "exclude": [
     "/robots.txt",
-    "/llms.txt",
-    "/sitemap.xml"
+    "/llms.txt"
   ]
 }
