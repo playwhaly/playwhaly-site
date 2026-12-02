@@ -61,7 +61,8 @@ export async function onRequest(context) {
     tierUrl: env.TIER_CSV_URL || "",
     uploadedUrl: env.UPLOADED_CSV_URL || "",
     env,
-    fresh: fetchImpl !== fetch,
+    fresh: context.catalogCache ? context.fresh === true : fetchImpl !== fetch,
+    catalogCache: context.catalogCache,
   });
   if (!catalog.ok) return htmlResponse(renderUnavailable(), 503, 60);
   const page = findPage(catalog.pages, slug);

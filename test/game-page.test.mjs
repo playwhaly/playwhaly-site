@@ -312,6 +312,101 @@ const blob = [
 ].map((file) => readFileSync(new URL("../" + file, import.meta.url), "utf8")).join("\n");
 assert.equal(/kumimo|tailnet|tailscale/i.test(blob), false);
 
+// A few thousand names must stay a single pass over maps. The old pages.find(sameGame)
+// walk was quadratic and blew the Worker CPU/memory limit (error 1102).
+{
+  const n = 1000;
+  const backlogGames = [];
+  for (let i = 0; i < n; i++) {
+    backlogGames.push({
+      name_en: "Game " + i,
+      name_zh: "遊戲" + i,
+      display_name: "遊戲" + i,
+      platform: "Steam",
+      status: "已完成",
+    });
+  }
+  backlogGames.push(
+    { name_en: "Control", name_zh: "控制", display_name: "控制", platform: "Steam", status: "已完成" },
+    { name_en: "Control", name_zh: "控制二", display_name: "控制二", platform: "PS5", status: "未玩" },
+    { name_en: "R.E.P.O.", name_zh: "", display_name: "R.E.P.O.", platform: "Steam", status: "未玩" },
+  );
+  const hiddenGames = [{ name_en: "Game 3", name_zh: "遊戲3", display_name: "遊戲3" }];
+  const tierGames = [
+    { year: 2019, name_en: "Game 1", name_zh: "遊戲1", tier: "S", notes_zh: "好", notes_en: "secret note" },
+    { year: 2024, name_en: "REPO", name_zh: "", tier: "A", notes_zh: "好笑", notes_en: "english only" },
+  ];
+  const started = Date.now();
+  const built = buildGamePages({ backlogGames, hiddenGames, tierGames, videos: [] });
+  const elapsed = Date.now() - started;
+  assert.ok(elapsed < 3000, "catalog build took " + elapsed + "ms");
+  assert.equal(built.some((page) => page.name_en === "Game 3"), false);
+  assert.equal(built.find((page) => page.name_en === "Game 1").tier, "S");
+  assert.equal(built.find((page) => page.name_en === "Game 1").notes_en, undefined);
+  const controls = built.filter((page) => page.name_en === "Control");
+  assert.equal(controls.length, 2);
+  assert.equal(controls.filter((page) => page.slug === "control").length, 1);
+  assert.equal(built.filter((page) => page.slug === "repo" || page.slug === "r-e-p-o").length, 1, "R.E.P.O. and REPO are one page");
+}
+
+// A warm catalog cache answers without fetching the sheets again.
+{
+  resetGameCache();
+  let fetches = 0;
+  const countingFetch = async (url) => {
+    fetches += 1;
+    return fixtureFetch()(url);
+  };
+  const store = new Map();
+  const catalogCache = {
+    async get(key) { return store.has(key) ? store.get(key) : null; },
+    async set(key, value) { store.set(key, value); },
+  };
+  const opts = {
+    backlogUrl: BACKLOG_URL,
+    tierUrl: TIER_URL,
+    uploadedUrl: UPLOADED_URL,
+    env: env(),
+    nowMs: Date.parse("2026-12-02T00:00:00.000Z"),
+    fresh: false,
+    catalogCache,
+  };
+  const first = await loadGamePages(countingFetch, opts);
+  assert.equal(first.ok, true);
+  assert.ok(fetches > 0);
+  const after = fetches;
+  resetGameCache();
+  const second = await loadGamePages(async () => { throw new Error("cache miss"); }, opts);
+  assert.equal(second.ok, true);
+  assert.equal(fetches, after, "warm catalog cache must not refetch");
+  assert.equal(second.pages.length, first.pages.length);
+  const warmMap = await sitemap({
+    request: request("/sitemap.xml"),
+    env: env(),
+    fetch: async () => { throw new Error("cache miss"); },
+    catalogCache,
+  });
+  assert.equal(warmMap.status, 200);
+  assert.match(await warmMap.text(), /<loc>https:\/\/playwhaly\.com\/game\/the-forest<\/loc>/);
+}
+
+{
+  resetGameCache();
+  const broken = await sitemap({
+    request: request("/sitemap.xml"),
+    env: env(),
+    fetch: async () => { throw new Error("down"); },
+    catalogCache: {
+      async get() { throw new Error("cache down"); },
+      async set() { throw new Error("cache down"); },
+    },
+  });
+  assert.equal(broken.status, 200);
+  const brokenXml = await broken.text();
+  assert.match(brokenXml, /<loc>https:\/\/playwhaly\.com\/backlog<\/loc>/);
+  assert.equal(brokenXml.includes("/game/"), false);
+}
+
 console.log("all game page tests passed");
 console.log("fixture urls:");
 for (const page of catalog.pages) console.log("  /game/" + page.slug + "  " + (page.name_zh || page.name_en));
