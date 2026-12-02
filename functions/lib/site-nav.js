@@ -2,15 +2,15 @@
 // Primary pills stay visible; the rest sit under 更多 so 390px width stays one row.
 
 const PRIMARY = [
-  ["/free", "限時免費"],
   ["/spin", "今天玩什麼"],
-  ["/reviews", "評測"],
-  ["/backlog", "遊戲清單"]
+  ["/free", "限時免費"],
+  ["/tier", "遊戲分級"],
+  ["/reviews", "評測"]
 ];
 const MORE = [
-  ["/tier", "遊戲分級"],
-  ["/amiao", "阿喵成長史"],
-  ["/blog", "部落格"]
+  ["/blog", "部落格"],
+  ["/backlog", "遊戲清單"],
+  ["/amiao", "阿喵成長史"]
 ];
 
 function isCurrent(href, current) {
