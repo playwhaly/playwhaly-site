@@ -184,6 +184,10 @@ footer{margin-top:2rem;padding:.8rem 1rem;border-radius:14px;background:rgba(255
 
 .intro .next{display:flex;align-items:center;gap:.45rem;margin:-.5rem 0 1.1rem;color:var(--muted);font-size:.88rem}
 .intro .next svg{flex:none;color:var(--accent);opacity:.85}
+/* .intro .next{display:flex} would otherwise keep the line visible when [hidden] is set. */
+.intro .next[hidden]{display:none}
+/* Follow the premiere card's own visibility, including when JS hides it after the window ends. */
+.hero:has(.premiere:not([hidden])) .next{display:none}
 
 /* Premiere card, on the hero intro side. Hidden until /api/premiere has one. */
 .premiere[hidden]{display:none !important}
