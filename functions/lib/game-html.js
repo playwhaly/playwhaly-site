@@ -187,7 +187,7 @@ function jsonLd(page, canonical, origin) {
       about: { "@id": canonical },
       publisher: { "@type": "Organization", name: "威利 Whaly", url: GAME_SITE + "/" },
     };
-    if (video.date) node.uploadDate = video.date;
+    if (video.date) node.datePublished = video.date;
     graph.push(node);
   }
   return { "@context": "https://schema.org", "@graph": graph };

@@ -132,6 +132,7 @@ assert.equal(html.includes("10:45:05"), false);
 assert.equal(html.includes("13:17:53"), false);
 assert.equal(html.includes("9:87:65"), false);
 assert.equal(html.includes("kumimo"), false);
+assert.equal(html.includes("uploadDate"), false, "rendered game page contained uploadDate");
 for (const id of ["Z7w2Vw14nc8", "aaaaaaaaaaa", "ccccccccccc", "ddddddddddd", "eeeeeeeeeee", "bbbbbbbbbbb"]) {
   assert.equal(html.includes(id), false, "page showed " + id);
 }
@@ -141,7 +142,9 @@ assert.equal(types[0], "VideoGame");
 assert.deepEqual(types.slice(1), ["VideoObject", "VideoObject", "VideoObject"]);
 assert.equal(ld["@graph"][0].name, "陰森");
 assert.equal(ld["@graph"][0].alternateName, "The Forest");
-assert.equal(ld["@graph"][1].uploadDate, "2024-11-20");
+assert.equal(ld["@graph"][1].datePublished, "2024-11-20");
+assert.equal(ld["@graph"][1].uploadDate, undefined);
+assert.equal(JSON.stringify(ld).includes("uploadDate"), false);
 assert.equal(JSON.stringify(ld).includes("10:45:05"), false);
 
 const hadesRes = await gamePage({
@@ -154,6 +157,7 @@ const hadesHtml = await hadesRes.text();
 assert.match(hadesHtml, /遊玩中/);
 assert.match(hadesHtml, /property="og:image" content="http:\/\/127\.0\.0\.1:8788\/og-image-1200x630\.png"/);
 assert.equal(hadesHtml.includes("VideoObject"), false, "no video object without a published video");
+assert.equal(hadesHtml.includes("uploadDate"), false, "rendered game page contained uploadDate");
 
 const hidden = await gamePage({
   request: request("/game/secret-game"),
@@ -178,6 +182,7 @@ const upper = await gamePage({
   fetch: fixtureFetch(),
 });
 assert.equal(upper.status, 200);
+assert.equal((await upper.text()).includes("uploadDate"), false, "rendered game page contained uploadDate");
 
 const denied = await gamePage({
   request: request("/game/the-forest", "POST"),
@@ -192,6 +197,7 @@ const down = await gamePage({
   fetch: async () => { throw new Error("down"); },
 });
 assert.equal(down.status, 503);
+assert.equal((await down.text()).includes("uploadDate"), false, "rendered game page contained uploadDate");
 
 const mapRes = await sitemap({
   request: request("/sitemap.xml"),
@@ -277,6 +283,7 @@ assert.equal(xmlDown.includes("/game/"), false);
   assert.match(body, /<h1><span class="gz">&lt;script&gt;<\/span>/);
   assert.equal((body.match(/<script/g) || []).length, 2);
   assert.match(body, /<link rel="canonical" href="https:\/\/playwhaly\.com\/game\/safe">/);
+  assert.equal(body.includes("uploadDate"), false, "rendered game page contained uploadDate");
 }
 
 const routes = JSON.parse(readFileSync(new URL("../public/_routes.json", import.meta.url), "utf8"));
