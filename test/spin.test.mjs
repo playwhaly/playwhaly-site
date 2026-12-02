@@ -18,7 +18,8 @@ assert.match(indexHtml, new RegExp(`<meta property="og:description" content="${d
 assert.match(indexHtml, new RegExp(`<meta name="twitter:description" content="${description}">`));
 
 assert.match(spinHtml, /<a class="pill keep is-active" aria-current="page" href="\/spin">今天玩什麼<\/a>\s*<a class="pill keep" href="\/free">限時免費<\/a>\s*<a class="pill keep" href="\/tier">遊戲分級<\/a>\s*<a class="pill keep" href="\/reviews">評測<\/a>/);
-assert.match(spinHtml, /<details class="nav-more">\s*<summary class="pill keep">更多<\/summary>/);
+assert.match(spinHtml, /<div class="nav-more">\s*<button type="button" class="pill keep nav-more-btn" aria-expanded="false" aria-haspopup="true" aria-controls="nav-more-menu">更多<\/button>/);
+assert.match(spinHtml, /src="\/nav-more\.js"/);
 assert.match(spinHtml, /<a class="pill keep" href="\/blog">部落格<\/a>\s*<a class="pill keep" href="\/backlog">遊戲清單<\/a>\s*<a class="pill keep" href="\/amiao">阿喵成長史<\/a>/);
 assert.doesNotMatch(spinHtml, /<div class="nav-more-menu">[\s\S]*href="\/free"/);
 assert.doesNotMatch(spinHtml, /<div class="nav-more-menu">[\s\S]*href="\/tier"/);
@@ -26,7 +27,7 @@ assert.doesNotMatch(spinHtml, /<nav aria-label="頁面">[\s\S]*href="\/">首頁<
 assert.match(indexHtml, /<a class="pill keep" href="\/spin">今天玩什麼<\/a>\s*<a class="pill keep" href="\/free">限時免費<\/a>\s*<a class="pill keep" href="\/tier">遊戲分級<\/a>\s*<a class="pill keep" href="\/reviews">評測<\/a>/);
 assert.doesNotMatch(indexHtml, /<nav aria-label="頁面">[\s\S]*href="\/">首頁<\/a>/);
 const amiaoHtml = readFileSync(new URL("../public/amiao.html", import.meta.url), "utf8");
-assert.match(amiaoHtml, /<summary class="pill keep is-active">更多<\/summary>/);
+assert.match(amiaoHtml, /<button type="button" class="pill keep nav-more-btn is-active" aria-expanded="false" aria-haspopup="true" aria-controls="nav-more-menu">更多<\/button>/);
 assert.match(amiaoHtml, /<a class="pill keep" href="\/blog">部落格<\/a>\s*<a class="pill keep" href="\/backlog">遊戲清單<\/a>\s*<a class="pill keep is-active" aria-current="page" href="\/amiao">阿喵成長史<\/a>/);
 
 const elements = {

@@ -281,7 +281,7 @@ assert.equal(xmlDown.includes("/game/"), false);
   const { renderGamePage } = await import("../functions/lib/game-html.js");
   const body = renderGamePage(pages[0], "https://playwhaly.com");
   assert.match(body, /<h1><span class="gz">&lt;script&gt;<\/span>/);
-  assert.equal((body.match(/<script/g) || []).length, 2);
+  assert.equal((body.match(/<script/g) || []).length, 3);
   assert.match(body, /<link rel="canonical" href="https:\/\/playwhaly\.com\/game\/safe">/);
   assert.equal(body.includes("uploadDate"), false, "rendered game page contained uploadDate");
 }
