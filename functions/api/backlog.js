@@ -223,58 +223,64 @@ function backlogRecords(text) {
   return { hasPublic, records };
 }
 
+function gameFromRaw(raw) {
+  const name_zh = raw.name_zh || "";
+  const name_en = raw.name_en || "";
+  const display_name = raw.display_name || name_zh || name_en;
+  if (!display_name) return null;
+  const game = {
+    name_zh,
+    name_en,
+    display_name,
+    platform: raw.platform || "",
+    status: statusLabel(raw.status),
+    genre: raw.genre || "",
+    release_date: raw.release_date || "",
+  };
+  if (raw.completed_date) game.completed_date = raw.completed_date;
+  const added = normalizeDate(raw.added_date);
+  if (added) game.added_date = added;
+  const appid = steamAppId({ ...raw, sources: raw.sources, store_game_id: raw.store_game_id, steam_appid: raw.steam_appid });
+  if (appid) game.steam_appid = appid;
+  if (raw.store_url && /^https:\/\//i.test(raw.store_url) && !/gamerpower/i.test(raw.store_url)) {
+    game.store_url = raw.store_url;
+    if (raw.store_label) game.store_label = raw.store_label;
+  } else if (appid) {
+    game.store_url = "https://store.steampowered.com/app/" + appid + "/";
+    game.store_label = "在 Steam 看看";
+  }
+  const video = youtubeUrl(raw.video_url);
+  if (video) game.video = { url: video };
+  return game;
+}
+
+// One pass over the sheet: public games, plus the names the 公開 column hides.
+export function readBacklogCsv(text) {
+  const { hasPublic, records } = backlogRecords(text);
+  const games = [];
+  const hidden = [];
+  for (const raw of records) {
+    if (hasPublic && isPrivateValue(raw.public)) {
+      const name_zh = raw.name_zh || "";
+      const name_en = raw.name_en || "";
+      const display_name = raw.display_name || name_zh || name_en;
+      if (display_name) hidden.push({ name_zh, name_en, display_name });
+      continue;
+    }
+    const game = gameFromRaw(raw);
+    if (game) games.push(game);
+  }
+  return { games, hidden };
+}
+
 // Names of rows the 公開 column hides. Used so a private backlog game never gets a page,
 // even when the same name is also on the public tier sheet.
 export function hiddenIdentities(text) {
-  const { hasPublic, records } = backlogRecords(text);
-  if (!hasPublic) return [];
-  const out = [];
-  for (const raw of records) {
-    if (!isPrivateValue(raw.public)) continue;
-    const name_zh = raw.name_zh || "";
-    const name_en = raw.name_en || "";
-    const display_name = raw.display_name || name_zh || name_en;
-    if (!display_name) continue;
-    out.push({ name_zh, name_en, display_name });
-  }
-  return out;
+  return readBacklogCsv(text).hidden;
 }
 
 export function gamesFromCsv(text) {
-  const { hasPublic, records } = backlogRecords(text);
-  const games = [];
-  for (const raw of records) {
-    if (hasPublic && isPrivateValue(raw.public)) continue;
-    const name_zh = raw.name_zh || "";
-    const name_en = raw.name_en || "";
-    const display_name = raw.display_name || name_zh || name_en;
-    if (!display_name) continue;
-    const game = {
-      name_zh,
-      name_en,
-      display_name,
-      platform: raw.platform || "",
-      status: statusLabel(raw.status),
-      genre: raw.genre || "",
-      release_date: raw.release_date || "",
-    };
-    if (raw.completed_date) game.completed_date = raw.completed_date;
-    const added = normalizeDate(raw.added_date);
-    if (added) game.added_date = added;
-    const appid = steamAppId({ ...raw, sources: raw.sources, store_game_id: raw.store_game_id, steam_appid: raw.steam_appid });
-    if (appid) game.steam_appid = appid;
-    if (raw.store_url && /^https:\/\//i.test(raw.store_url) && !/gamerpower/i.test(raw.store_url)) {
-      game.store_url = raw.store_url;
-      if (raw.store_label) game.store_label = raw.store_label;
-    } else if (appid) {
-      game.store_url = "https://store.steampowered.com/app/" + appid + "/";
-      game.store_label = "在 Steam 看看";
-    }
-    const video = youtubeUrl(raw.video_url);
-    if (video) game.video = { url: video };
-    games.push(game);
-  }
-  return games;
+  return readBacklogCsv(text).games;
 }
 
 export function summarize(games) {

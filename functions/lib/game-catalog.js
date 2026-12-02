@@ -3,8 +3,7 @@
 // the tier list already uses. Scheduled, private, premiere and future rows never
 // become links, and a current PREMIERE KV card is left out too.
 import {
-  gamesFromCsv,
-  hiddenIdentities,
+  readBacklogCsv,
   fetchAllowed,
   isAllowedCsvUrl,
   normalizeDate,
@@ -127,17 +126,18 @@ function keysOf(game) {
 }
 
 // Same game when the names agree. A shared English name with two different Chinese
-// names stays two pages (Control / 控制 is not Control / 控制二).
+// names stays two pages (Control / 控制 is not Control / 控制二). Exact keys decide
+// first so the common path does not run the unicode loose-key regex.
 function sameGame(a, b) {
   const aEn = exactKey(a && a.name_en);
   const bEn = exactKey(b && b.name_en);
   const aZh = exactKey(a && a.name_zh);
   const bZh = exactKey(b && b.name_zh);
-  const enLoose = !!(aEn && bEn && looseKey(a.name_en) === looseKey(b.name_en));
-  const zhConflict = !!(aZh && bZh && aZh !== bZh);
-  const enConflict = !!(aEn && bEn && aEn !== bEn && !enLoose);
-  if (zhConflict || enConflict) return false;
-  if (aEn && bEn && (aEn === bEn || enLoose)) return true;
+  if (aZh && bZh && aZh !== bZh) return false;
+  if (aEn && bEn) {
+    if (aEn === bEn) return true;
+    return looseKey(a.name_en) === looseKey(b.name_en);
+  }
   if (aZh && bZh && aZh === bZh) return true;
   if (!aEn && !aZh && !bEn && !bZh) {
     const ad = exactKey(a && a.display_name);
@@ -147,18 +147,80 @@ function sameGame(a, b) {
   return false;
 }
 
-export function overlapsHidden(game, hiddenGames) {
+function hiddenKeyIndex(hiddenGames) {
+  const exact = new Set();
+  const loose = new Set();
   for (const hidden of hiddenGames || []) {
-    if (sameGame(game, hidden)) return true;
-    const keys = new Set();
-    const theirs = keysOf(hidden);
-    for (const key of theirs.exact) keys.add(key);
-    for (const key of theirs.loose) keys.add(key);
-    const mine = keysOf(game);
-    if (mine.exact.some((key) => keys.has(key))) return true;
-    if (mine.loose.some((key) => keys.has(key))) return true;
+    const keys = keysOf(hidden);
+    for (const key of keys.exact) exact.add(key);
+    for (const key of keys.loose) loose.add(key);
   }
+  return { exact, loose };
+}
+
+function overlapsIndex(game, index) {
+  if (!index || (!index.exact.size && !index.loose.size)) return false;
+  const keys = keysOf(game);
+  for (const key of keys.exact) if (index.exact.has(key)) return true;
+  for (const key of keys.loose) if (index.loose.has(key)) return true;
   return false;
+}
+
+export function overlapsHidden(game, hiddenGames) {
+  return overlapsIndex(game, hiddenKeyIndex(hiddenGames));
+}
+
+function emptyNameIndex() {
+  return { exactEn: new Map(), looseEn: new Map(), exactZh: new Map(), exactDisplay: new Map() };
+}
+
+function pushIndex(map, key, page) {
+  if (!key) return;
+  let list = map.get(key);
+  if (!list) {
+    list = [];
+    map.set(key, list);
+  } else if (list.includes(page)) return;
+  list.push(page);
+}
+
+function indexPage(index, page) {
+  const en = exactKey(page.name_en);
+  const zh = exactKey(page.name_zh);
+  const display = exactKey(page.display_name);
+  if (en) {
+    pushIndex(index.exactEn, en, page);
+    pushIndex(index.looseEn, looseKey(page.name_en), page);
+  }
+  if (zh) pushIndex(index.exactZh, zh, page);
+  if (display && display !== en && display !== zh) pushIndex(index.exactDisplay, display, page);
+}
+
+function findIndexed(game, index) {
+  const en = exactKey(game && game.name_en);
+  const zh = exactKey(game && game.name_zh);
+  const display = exactKey(game && game.display_name);
+  const seen = new Set();
+  const candidates = [];
+  const take = (list) => {
+    if (!list) return;
+    for (const page of list) {
+      if (seen.has(page)) continue;
+      seen.add(page);
+      candidates.push(page);
+    }
+  };
+  if (en) {
+    take(index.exactEn.get(en));
+    const loose = looseKey(game.name_en);
+    if (loose) take(index.looseEn.get(loose));
+  }
+  if (zh) take(index.exactZh.get(zh));
+  if (!en && !zh && display) take(index.exactDisplay.get(display));
+  for (const page of candidates) {
+    if (sameGame(page, game)) return page;
+  }
+  return null;
 }
 
 function joinUnique(current, extra) {
@@ -367,24 +429,29 @@ export function assignSlugs(pages) {
 
 export function buildGamePages({ backlogGames, hiddenGames, tierGames, videos }) {
   const pages = [];
+  const index = emptyNameIndex();
+  const hiddenIdx = hiddenKeyIndex(hiddenGames);
 
   for (const game of backlogGames || []) {
-    if (overlapsHidden(game, hiddenGames)) continue;
-    const hit = pages.find((page) => sameGame(page, game));
+    if (overlapsIndex(game, hiddenIdx)) continue;
+    const hit = findIndexed(game, index);
     if (hit) {
       mergeBacklog(hit, game);
+      indexPage(index, hit);
       continue;
     }
     const page = shellFromBacklog(game);
     if (!page.name_zh && !page.name_en && !page.display_name) continue;
     pages.push(page);
+    indexPage(index, page);
   }
 
   for (const game of tierGames || []) {
-    if (overlapsHidden(game, hiddenGames)) continue;
-    const hit = pages.find((page) => sameGame(page, game));
+    if (overlapsIndex(game, hiddenIdx)) continue;
+    const hit = findIndexed(game, index);
     if (hit) {
       mergeTier(hit, game);
+      indexPage(index, hit);
       continue;
     }
     const page = blankPage();
@@ -394,6 +461,7 @@ export function buildGamePages({ backlogGames, hiddenGames, tierGames, videos })
     if (!page.display_name) continue;
     mergeTier(page, game);
     pages.push(page);
+    indexPage(index, page);
   }
 
   attachVideos(pages, videos || []);
@@ -405,8 +473,10 @@ export function buildGamePages({ backlogGames, hiddenGames, tierGames, videos })
 }
 
 export function attachSlugs(rows, pages) {
+  const index = emptyNameIndex();
+  for (const page of pages || []) indexPage(index, page);
   for (const row of rows || []) {
-    const hit = (pages || []).find((page) => sameGame(row, page));
+    const hit = findIndexed(row, index);
     if (hit && hit.slug) row.slug = hit.slug;
     else delete row.slug;
   }
@@ -453,6 +523,62 @@ async function readOptionalCsv(url, fetchImpl) {
   }
 }
 
+function catalogCacheKey(raw) {
+  return "https://playwhaly.com/internal/game-catalog/" + raw;
+}
+
+async function digestKey(raw) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(raw || "")));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function rememberCatalog(key, pages, hiddenGames) {
+  memoryCache = { at: Date.now(), key, pages, hiddenGames };
+}
+
+async function readSharedCatalog(key, catalogCache) {
+  if (catalogCache && typeof catalogCache.get === "function") {
+    try {
+      const hit = await catalogCache.get(key);
+      if (hit && Array.isArray(hit.pages)) return hit;
+    } catch {
+      return null;
+    }
+    return null;
+  }
+  try {
+    if (typeof caches === "undefined" || !caches.default) return null;
+    const hashed = await digestKey(key);
+    const hit = await caches.default.match(catalogCacheKey(hashed));
+    if (!hit) return null;
+    const data = await hit.json();
+    if (!data || !Array.isArray(data.pages)) return null;
+    return { pages: data.pages, hiddenGames: Array.isArray(data.hiddenGames) ? data.hiddenGames : [] };
+  } catch {
+    return null;
+  }
+}
+
+async function writeSharedCatalog(key, pages, hiddenGames, catalogCache) {
+  const payload = { pages, hiddenGames: hiddenGames || [] };
+  if (catalogCache && typeof catalogCache.set === "function") {
+    try { await catalogCache.set(key, payload); } catch { /* cache is optional */ }
+    return;
+  }
+  try {
+    if (typeof caches === "undefined" || !caches.default) return;
+    const hashed = await digestKey(key);
+    await caches.default.put(catalogCacheKey(hashed), new Response(JSON.stringify(payload), {
+      headers: {
+        "content-type": "application/json",
+        "cache-control": "public, max-age=" + Math.round(CACHE_MS / 1000),
+      },
+    }));
+  } catch {
+    // A cache write must not fail the page.
+  }
+}
+
 export async function loadGamePages(fetchImpl, options) {
   const opts = options || {};
   const backlogUrl = opts.backlogUrl || "";
@@ -466,21 +592,33 @@ export async function loadGamePages(fetchImpl, options) {
   if (!opts.fresh && memoryCache.pages && memoryCache.key === key && Date.now() - memoryCache.at < CACHE_MS) {
     pages = memoryCache.pages;
     hiddenGames = memoryCache.hiddenGames || [];
-  } else {
+  } else if (!opts.fresh) {
+    const cached = await readSharedCatalog(key, opts.catalogCache);
+    if (cached) {
+      pages = cached.pages;
+      hiddenGames = cached.hiddenGames || [];
+      rememberCatalog(key, pages, hiddenGames);
+    }
+  }
+  if (!pages) {
     const backlog = await readOptionalCsv(backlogUrl, fetchFn);
     // A set backlog URL that we cannot read also means we cannot see which rows are private.
     if (backlog.state === "down") return { ok: false, reason: "unreachable", pages: [] };
     let backlogGames = [];
     if (backlog.state === "ok") {
-      backlogGames = gamesFromCsv(backlog.text);
-      hiddenGames = hiddenIdentities(backlog.text);
+      const parsed = readBacklogCsv(backlog.text);
+      backlogGames = parsed.games;
+      hiddenGames = parsed.hidden;
     }
     const tier = await readOptionalCsv(tierUrl, fetchFn);
     const tierGames = tier.state === "ok" ? tierGamesFromCsv(tier.text) : [];
     const uploaded = await readOptionalCsv(uploadedUrl, fetchFn);
     const videos = uploaded.state === "ok" ? videosFromCsv(uploaded.text, nowMs) : [];
     pages = buildGamePages({ backlogGames, hiddenGames, tierGames, videos });
-    if (!opts.fresh) memoryCache = { at: Date.now(), key, pages, hiddenGames };
+    if (!opts.fresh) {
+      rememberCatalog(key, pages, hiddenGames);
+      await writeSharedCatalog(key, pages, hiddenGames, opts.catalogCache);
+    }
   }
   const premiereId = await activePremiereId(opts.env, nowMs);
   return { ok: true, reason: "ok", pages: withoutPremiere(pages, premiereId), hiddenGames };

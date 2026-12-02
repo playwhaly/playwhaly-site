@@ -13,15 +13,28 @@ export async function onRequest(context) {
   }
   const env = context.env || {};
   const fetchImpl = context.fetch || fetch;
-  const catalog = await loadGamePages(fetchImpl, {
-    backlogUrl: env.BACKLOG_CSV_URL || "",
-    tierUrl: env.TIER_CSV_URL || "",
-    uploadedUrl: env.UPLOADED_CSV_URL || "",
-    env,
-    fresh: fetchImpl !== fetch,
-  });
-  const pages = catalog.ok ? catalog.pages : [];
-  return new Response(renderSitemap(pages), {
+  let pages = [];
+  try {
+    const catalog = await loadGamePages(fetchImpl, {
+      backlogUrl: env.BACKLOG_CSV_URL || "",
+      tierUrl: env.TIER_CSV_URL || "",
+      uploadedUrl: env.UPLOADED_CSV_URL || "",
+      env,
+      // Tests pass their own fetch. A catalogCache is an explicit shared store.
+      fresh: context.catalogCache ? context.fresh === true : fetchImpl !== fetch,
+      catalogCache: context.catalogCache,
+    });
+    if (catalog && catalog.ok && Array.isArray(catalog.pages)) pages = catalog.pages;
+  } catch {
+    pages = [];
+  }
+  let body = "";
+  try {
+    body = renderSitemap(pages);
+  } catch {
+    body = renderSitemap([]);
+  }
+  return new Response(body, {
     status: 200,
     headers: {
       "content-type": "application/xml; charset=utf-8",
