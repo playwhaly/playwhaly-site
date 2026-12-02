@@ -2,6 +2,8 @@
 // KV binding: BLOG_POSTS (key: posts). Falls back to static JSON when the
 // binding is absent or unreadable.
 
+import { siteNav } from "./site-nav.js";
+
 const CACHE_SECONDS = 300;
 export const BLOG_KV_KEY = "posts";
 export const BLOG_STATIC_PATH = "/data/blog/posts.json";
@@ -389,14 +391,7 @@ export function renderPostPage(post, origin) {
 <div class="wrap">
   <header>
     <div class="brand"><a href="/"><span class="dot">${PAW_SVG}</span>威利 Whaly</a></div>
-    <nav aria-label="頁面">
-      <a class="pill keep" href="/">首頁</a>
-      <a class="pill keep" href="/free">限時免費</a>
-      <a class="pill keep" href="/backlog">遊戲清單</a>
-      <a class="pill keep" href="/tier">遊戲分級</a>
-      <a class="pill keep" href="/spin">今天玩什麼</a>
-      <a class="pill keep is-active" aria-current="page" href="/blog">部落格</a>
-    </nav>
+    ${siteNav("/blog")}
   </header>
 
   <p class="blog-back"><a href="/blog">回到部落格</a></p>
