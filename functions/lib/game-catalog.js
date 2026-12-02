@@ -21,6 +21,7 @@ const STATIC_URLS = [
   [SITE + "/free", "daily"],
   [SITE + "/backlog", "weekly"],
   [SITE + "/tier", "weekly"],
+  [SITE + "/reviews", "weekly"],
   [SITE + "/spin", "weekly"],
   [SITE + "/blog", "weekly"],
   [SITE + "/amiao", "weekly"],
@@ -299,6 +300,7 @@ function shellFromBacklog(game) {
   page.release_day = dayOrBlank(game.release_date);
   page.completed_day = dayOrBlank(game.completed_date);
   applyStore(page, game);
+  if (game.review) page.review = game.review;
   if (!page.cover && game.steam_appid && /^\d{1,9}$/.test(String(game.steam_appid))) {
     page.cover = "https://cdn.cloudflare.steamstatic.com/steam/apps/" + game.steam_appid + "/header.jpg";
   }
@@ -316,6 +318,7 @@ function mergeBacklog(page, game) {
   const done = dayOrBlank(game.completed_date);
   if (done && done > (page.completed_day || "")) page.completed_day = done;
   applyStore(page, game);
+  if (!page.review && game.review) page.review = game.review;
   if (!page.cover && game.steam_appid && /^\d{1,9}$/.test(String(game.steam_appid))) {
     page.cover = "https://cdn.cloudflare.steamstatic.com/steam/apps/" + game.steam_appid + "/header.jpg";
   }
