@@ -129,9 +129,13 @@ export function parseCsv(text) {
 export function isAllowedCsvUrl(raw) {
   try {
     const u = new URL(String(raw || ""));
-    if (u.protocol !== "https:") return false;
     if (u.username || u.password) return false;
     const host = u.hostname.toLowerCase();
+    // Local wrangler fixtures only (http://127.0.0.1/…). Production sheets stay on Google https.
+    if (host === "127.0.0.1" || host === "localhost") {
+      return u.protocol === "http:" || u.protocol === "https:";
+    }
+    if (u.protocol !== "https:") return false;
     // Published Google Sheets CSVs redirect to doc-xx-...-sheets.googleusercontent.com
     return ALLOWED_HOSTS.has(host) || host.endsWith(".googleusercontent.com");
   } catch {
@@ -201,19 +205,45 @@ function steamAppId(game) {
   return "";
 }
 
-export function gamesFromCsv(text) {
+function backlogRecords(text) {
   const rows = parseCsv(text);
-  if (!rows.length) return [];
+  if (!rows.length) return { hasPublic: false, records: [] };
   const headers = rows[0].map(normalizeHeader);
   const keys = headers.map((h) => HEADER_MAP[h] || HEADER_MAP[h.toLowerCase()] || "");
   const hasPublic = keys.includes("public");
-  const games = [];
+  const records = [];
   for (const row of rows.slice(1)) {
     if (!row.some((cell) => String(cell || "").trim())) continue;
     const raw = {};
     keys.forEach((key, i) => {
       if (key) raw[key] = String(row[i] == null ? "" : row[i]).trim();
     });
+    records.push(raw);
+  }
+  return { hasPublic, records };
+}
+
+// Names of rows the 公開 column hides. Used so a private backlog game never gets a page,
+// even when the same name is also on the public tier sheet.
+export function hiddenIdentities(text) {
+  const { hasPublic, records } = backlogRecords(text);
+  if (!hasPublic) return [];
+  const out = [];
+  for (const raw of records) {
+    if (!isPrivateValue(raw.public)) continue;
+    const name_zh = raw.name_zh || "";
+    const name_en = raw.name_en || "";
+    const display_name = raw.display_name || name_zh || name_en;
+    if (!display_name) continue;
+    out.push({ name_zh, name_en, display_name });
+  }
+  return out;
+}
+
+export function gamesFromCsv(text) {
+  const { hasPublic, records } = backlogRecords(text);
+  const games = [];
+  for (const raw of records) {
     if (hasPublic && isPrivateValue(raw.public)) continue;
     const name_zh = raw.name_zh || "";
     const name_en = raw.name_en || "";
@@ -389,13 +419,27 @@ export async function onRequest(context) {
   const csvUrl = env.BACKLOG_CSV_URL || "";
   const uploadedUrl = env.UPLOADED_CSV_URL || "";
   const now = Date.now();
-  const key = csvUrl + "\n" + uploadedUrl;
+  const key = csvUrl + "\n" + uploadedUrl + "\n" + (env.TIER_CSV_URL || "");
   const statsOnly = new URL(context.request.url).searchParams.get("view") === "stats";
   const shape = (body) => (statsOnly ? statsView(body) : body);
   if (memoryCache.body && now - memoryCache.at < CACHE_SECONDS * 1000 && memoryCache.key === key) {
     return jsonResponse(shape(memoryCache.body), 200, CACHE_SECONDS);
   }
   const resolved = await loadBacklog(fetch, { csvUrl, uploadedUrl, nowMs: now });
+  if (resolved.payload.ok && Array.isArray(resolved.payload.games)) {
+    try {
+      const { loadGamePages, attachSlugs } = await import("../lib/game-catalog.js");
+      const catalog = await loadGamePages(fetch, {
+        backlogUrl: csvUrl,
+        tierUrl: env.TIER_CSV_URL || "",
+        uploadedUrl,
+        env,
+      });
+      if (catalog.ok) attachSlugs(resolved.payload.games, catalog.pages);
+    } catch {
+      // The list still renders if a per-game link cannot be built this time.
+    }
+  }
   if (resolved.payload.ok) {
     memoryCache = { at: now, key, body: resolved.payload };
   }

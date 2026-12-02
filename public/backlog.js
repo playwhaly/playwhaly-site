@@ -72,7 +72,7 @@
     }
     wrap.innerHTML = '<ul class="done-list">' + list.map(function (g) {
       return '<li><span class="dot-done" aria-hidden="true"></span><div>' +
-        U.displayName(g) + '</div><span class="plat">' + U.esc(g.platform || "") + "</span></li>";
+        U.linkedName(g) + '</div><span class="plat">' + U.esc(g.platform || "") + "</span></li>";
     }).join("") + "</ul>";
   }
 
@@ -89,7 +89,7 @@
     }
     ul.innerHTML = list.map(function (g) {
       return '<li><span class="dot-done" aria-hidden="true"></span><div>' +
-        U.displayName(g) + '</div><span class="plat">' + U.esc(g.platform || "") + "</span></li>";
+        U.linkedName(g) + '</div><span class="plat">' + U.esc(g.platform || "") + "</span></li>";
     }).join("");
     if (footEl) footEl.textContent = "";
   }
@@ -141,7 +141,7 @@
     var genreLabel = U.genresLabel(g.genre);
     var plat = g.platform || "—";
     var chip = videoChip(g);
-    var nameHtml = chip ? '<div class="name-line">' + U.displayName(g) + chip + "</div>" : U.displayName(g);
+    var nameHtml = chip ? '<div class="name-line">' + U.linkedName(g) + chip + "</div>" : U.linkedName(g);
     return '<tr><td class="col-name" title="' + U.esc(name) + '">' + nameHtml + "</td>" +
       (shownCols.platform ? '<td class="col-platform" title="' + U.esc(plat) + '">' + U.esc(plat) + "</td>" : "") +
       (shownCols.genre ? '<td class="col-genre" title="' + U.esc(genreLabel) + '">' + U.esc(genreLabel) + "</td>" : "") +
@@ -153,7 +153,7 @@
     var genreLabel = U.genresLabel(g.genre);
     var chip = videoChip(g);
     return '<article class="game-card" title="' + U.esc(name) + '">' +
-      U.displayName(g) +
+      U.linkedName(g) +
       '<div class="game-card-meta">' +
       (shownCols.platform ? "<span>" + U.esc(g.platform || "—") + "</span>" : "") +
       (shownCols.genre ? "<span>" + U.esc(genreLabel) + "</span>" : "") +

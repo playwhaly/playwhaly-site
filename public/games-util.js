@@ -138,6 +138,17 @@
     }
     return '<span class="gn"><span class="gz">' + esc(g.display_name || en || zh) + "</span></span>";
   }
+  function gameHref(g) {
+    var slug = String((g && g.slug) || "").trim();
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 200) return "";
+    return "/game/" + slug;
+  }
+  function linkedName(g) {
+    var html = displayName(g);
+    var href = gameHref(g);
+    if (!href) return html;
+    return '<a class="game-link" href="' + esc(href) + '">' + html + "</a>";
+  }
   function shortName(g) {
     var zh = (g.name_zh || "").trim();
     var en = (g.name_en || g.display_name || "").trim();
@@ -277,6 +288,8 @@
     formatRelease: formatRelease,
     fullName: fullName,
     displayName: displayName,
+    gameHref: gameHref,
+    linkedName: linkedName,
     shortName: shortName,
     shortFontSize: shortFontSize,
     steamAppId: steamAppId,
