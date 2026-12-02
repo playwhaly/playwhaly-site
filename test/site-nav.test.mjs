@@ -4,16 +4,16 @@ import { renderReviewsPage } from "../functions/lib/game-html.js";
 import { renderPostPage } from "../functions/lib/blog.js";
 
 const home = siteNav("/");
-assert.match(home, /href="\/spin">今天玩什麼<\/a>/);
-assert.match(home, /href="\/reviews">評測<\/a>/);
-assert.match(home, /href="\/backlog">遊戲清單<\/a>/);
+assert.match(home, /href="\/free">限時免費<\/a>\s*<a class="pill keep" href="\/spin">今天玩什麼<\/a>\s*<a class="pill keep" href="\/reviews">評測<\/a>\s*<a class="pill keep" href="\/backlog">遊戲清單<\/a>/);
 assert.match(home, /<summary class="pill keep">更多<\/summary>/);
-assert.match(home, /href="\/tier">遊戲分級<\/a>/);
-assert.match(home, /href="\/free">限時免費<\/a>/);
-assert.match(home, /href="\/amiao">阿喵成長史<\/a>/);
-assert.match(home, /href="\/blog">部落格<\/a>/);
+assert.match(home, /href="\/tier">遊戲分級<\/a>\s*<a class="pill keep" href="\/amiao">阿喵成長史<\/a>\s*<a class="pill keep" href="\/blog">部落格<\/a>/);
+assert.doesNotMatch(home, /<div class="nav-more-menu">[\s\S]*href="\/free"/);
 assert.doesNotMatch(home, /href="\/">首頁<\/a>/);
 assert.doesNotMatch(home, /is-active/);
+
+const free = siteNav("/free");
+assert.match(free, /<a class="pill keep is-active" aria-current="page" href="\/free">限時免費<\/a>/);
+assert.doesNotMatch(free, /<summary class="pill keep is-active">/);
 
 const reviews = siteNav("/reviews");
 assert.match(reviews, /<a class="pill keep is-active" aria-current="page" href="\/reviews">評測<\/a>/);

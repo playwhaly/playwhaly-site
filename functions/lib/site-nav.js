@@ -2,13 +2,13 @@
 // Primary pills stay visible; the rest sit under 更多 so 390px width stays one row.
 
 const PRIMARY = [
+  ["/free", "限時免費"],
   ["/spin", "今天玩什麼"],
   ["/reviews", "評測"],
   ["/backlog", "遊戲清單"]
 ];
 const MORE = [
   ["/tier", "遊戲分級"],
-  ["/free", "限時免費"],
   ["/amiao", "阿喵成長史"],
   ["/blog", "部落格"]
 ];
