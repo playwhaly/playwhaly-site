@@ -1,6 +1,7 @@
 // Server-rendered /game/<slug> HTML. Public fields only. The publish day on a
 // video is the sheet's public date (YYYY-MM-DD), never a YouTube upload time.
 import { GAME_SITE } from "./game-catalog.js";
+import { siteNav } from "./site-nav.js";
 
 const PAW_SVG = '<svg fill="#6470C8" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15.5" rx="6.2" ry="5"/><circle cx="4.8" cy="8.6" r="2.15"/><circle cx="9" cy="5.8" r="2.35"/><circle cx="15.2" cy="5.8" r="2.35"/><circle cx="19.2" cy="8.6" r="2.15"/></svg>';
 
@@ -301,15 +302,7 @@ export function renderGamePage(page, origin) {
 <div class="wrap">
   <header>
     <div class="brand"><a href="/"><span class="dot">${PAW_SVG}</span>威利 Whaly</a></div>
-    <nav aria-label="頁面">
-      <a class="pill keep" href="/">首頁</a>
-      <a class="pill keep" href="/spin">今天玩什麼</a>
-      <a class="pill keep" href="/tier">遊戲分級</a>
-      <a class="pill keep" href="/backlog">遊戲清單</a>
-      <a class="pill keep" href="/free">限時免費</a>
-      <a class="pill keep" href="/amiao">阿喵成長史</a>
-      <a class="pill keep" href="/blog">部落格</a>
-    </nav>
+    ${siteNav()}
   </header>
 
   <p class="blog-back"><a href="/backlog">← 回到遊戲清單</a></p>
@@ -440,15 +433,7 @@ export function renderReviewsPage(pages, origin, unavailable) {
 <div class="wrap">
   <header>
     <div class="brand"><a href="/"><span class="dot">${PAW_SVG}</span>威利 Whaly</a></div>
-    <nav aria-label="頁面">
-      <a class="pill keep" href="/">首頁</a>
-      <a class="pill keep" href="/spin">今天玩什麼</a>
-      <a class="pill keep" href="/tier">遊戲分級</a>
-      <a class="pill keep" href="/backlog">遊戲清單</a>
-      <a class="pill keep" href="/free">限時免費</a>
-      <a class="pill keep" href="/amiao">阿喵成長史</a>
-      <a class="pill keep" href="/blog">部落格</a>
-    </nav>
+    ${siteNav("/reviews")}
   </header>
   <div class="page-kicker">
     <p class="eyebrow">遊戲</p>
