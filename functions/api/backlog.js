@@ -46,6 +46,9 @@ const HEADER_MAP = {
   發行日: "release_date",
   發行日期: "release_date",
   公開: "public",
+  評測: "review",
+  評論: "review",
+  review: "review",
   加入日期: "added_date",
   added_date: "added_date",
   date_added: "added_date",
@@ -251,7 +254,16 @@ function gameFromRaw(raw) {
   }
   const video = youtubeUrl(raw.video_url);
   if (video) game.video = { url: video };
+  const review = reviewText(raw.review);
+  if (review) game.review = review;
   return game;
+}
+
+// Keep line breaks. Cap the cell so one long note cannot bloat the catalog cache.
+function reviewText(value) {
+  const s = String(value == null ? "" : value).replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
+  if (!s) return "";
+  return s.length > 4000 ? s.slice(0, 4000) : s;
 }
 
 // One pass over the sheet: public games, plus the names the 公開 column hides.
@@ -280,7 +292,9 @@ export function hiddenIdentities(text) {
 }
 
 export function gamesFromCsv(text) {
-  return readBacklogCsv(text).games;
+  const games = readBacklogCsv(text).games;
+  for (const game of games) delete game.review;
+  return games;
 }
 
 export function summarize(games) {

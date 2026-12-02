@@ -190,6 +190,16 @@ function jsonLd(page, canonical, origin) {
     if (video.date) node.datePublished = video.date;
     graph.push(node);
   }
+  const review = String(page.review || "").trim();
+  if (review) {
+    graph.push({
+      "@type": "Review",
+      author: { "@type": "Person", name: "威利 Whaly" },
+      inLanguage: "zh-Hant",
+      reviewBody: review,
+      itemReviewed: { "@id": canonical },
+    });
+  }
   return { "@context": "https://schema.org", "@graph": graph };
 }
 
@@ -242,6 +252,10 @@ export function renderGamePage(page, origin) {
     : "";
   const note = page.notes_zh
     ? '<section class="game-note" aria-label="短評"><p class="eyebrow">短評</p><p>' + esc(page.notes_zh) + "</p></section>"
+    : "";
+  const reviewText = String(page.review || "").trim();
+  const review = reviewText
+    ? '<section class="game-note" aria-label="評測"><p class="eyebrow">評測</p><p class="game-review">' + esc(reviewText) + "</p></section>"
     : "";
   let store = "";
   if (page.store_status === "delisted") {
@@ -307,6 +321,7 @@ export function renderGamePage(page, origin) {
   </div>
   ${cover}
   ${note}
+  ${review}
   ${store}
   ${videosHtml(page)}
 
@@ -318,6 +333,7 @@ export function renderGamePage(page, origin) {
   <footer>
     <div>© 2026 威利 Whaly</div>
     <div class="foot-links">
+      <a href="/reviews">評測</a>
       <a href="/blog">部落格</a>
       <a href="/amiao">阿喵成長史</a>
       <a href="/terms">服務條款 Terms</a>
@@ -358,6 +374,97 @@ export function renderUnavailable() {
     <p class="lede">暫時讀不到遊戲清單，請稍後再試～</p>
   </div>
   <p class="blog-back"><a href="/backlog">← 回到遊戲清單</a></p>
+</div>
+</body>
+</html>
+`;
+}
+
+function reviewExcerpt(text) {
+  const flat = String(text || "").replace(/\s+/g, " ").trim();
+  if (flat.length <= 80) return flat;
+  return flat.slice(0, 80) + "…";
+}
+
+export function renderReviewsPage(pages, origin, unavailable) {
+  const rows = [];
+  if (!unavailable) {
+    for (const page of pages || []) {
+      const text = String(page && page.review || "").trim();
+      if (!text || !page.slug) continue;
+      rows.push(page);
+    }
+    rows.sort((a, b) => String(a.name_zh || a.name_en || "").localeCompare(String(b.name_zh || b.name_en || ""), "zh-Hant"));
+  }
+  const canonical = origin + "/reviews";
+  const description = "威利寫過的遊戲評測。";
+  let body;
+  if (unavailable) {
+    body = '<div class="now-empty"><strong>暫時讀不到</strong>暫時讀不到評測，請稍後再試～</div>';
+  } else if (!rows.length) {
+    body = '<div class="now-empty"><strong>還沒有評測</strong>有寫下來的時候會出現在這裡。</div>';
+  } else {
+    body = '<div class="review-list">' + rows.map((page) => {
+      const zh = (page.name_zh || "").trim();
+      const en = (page.name_en || "").trim();
+      const title = zh && en && zh !== en
+        ? esc(zh) + ' <span class="ge" lang="en">' + esc(en) + "</span>"
+        : esc(zh || en || page.display_name || "遊戲");
+      return '<a class="review-card" href="/game/' + esc(page.slug) + '"><h2>' + title + "</h2><p>" +
+        esc(reviewExcerpt(page.review)) + "</p></a>";
+    }).join("") + "</div>";
+  }
+  return `<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>評測｜威利 Whaly</title>
+<meta name="theme-color" content="#FFF7EE">
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${esc(canonical)}">
+<meta property="og:title" content="評測｜威利 Whaly">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${esc(canonical)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="威利 Whaly">
+<meta property="og:image" content="${esc(origin + "/og-image-1200x630.png")}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="評測｜威利 Whaly">
+<meta name="twitter:description" content="${esc(description)}">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/pages.css">
+</head>
+<body data-page="reviews">
+<div class="wrap">
+  <header>
+    <div class="brand"><a href="/"><span class="dot">${PAW_SVG}</span>威利 Whaly</a></div>
+    <nav aria-label="頁面">
+      <a class="pill keep" href="/">首頁</a>
+      <a class="pill keep" href="/spin">今天玩什麼</a>
+      <a class="pill keep" href="/tier">遊戲分級</a>
+      <a class="pill keep" href="/backlog">遊戲清單</a>
+      <a class="pill keep" href="/free">限時免費</a>
+      <a class="pill keep" href="/amiao">阿喵成長史</a>
+      <a class="pill keep" href="/blog">部落格</a>
+    </nav>
+  </header>
+  <div class="page-kicker">
+    <p class="eyebrow">遊戲</p>
+    <h1>評測</h1>
+    <p class="lede">威利寫過的幾款，點進去看完整的。</p>
+  </div>
+  ${body}
+  <footer>
+    <div>© 2026 威利 Whaly</div>
+    <div class="foot-links">
+      <a href="/reviews">評測</a>
+      <a href="/blog">部落格</a>
+      <a href="/backlog">遊戲清單</a>
+      <a href="mailto:hi@playwhaly.com">hi@playwhaly.com</a>
+    </div>
+  </footer>
 </div>
 </body>
 </html>

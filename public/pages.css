@@ -1458,6 +1458,11 @@ a.game-tier:focus-visible{outline:3px solid #646ECB;outline-offset:3px}
   border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);
 }
 .game-note p{margin:.35rem 0 0}
+.game-review{white-space:pre-wrap;overflow-wrap:anywhere}
+.review-list{display:grid;gap:.75rem;margin:0 0 1.4rem}
+.review-card{display:block;background:#fff;border:1px solid var(--line);border-radius:18px;padding:1rem 1.1rem;color:inherit}
+.review-card h2{margin:0 0 .35rem;font-size:1.05rem}
+.review-card p{margin:0;color:var(--muted);font-size:.92rem}
 .game-store{margin:0 0 1.2rem}
 .game-videos-block h2{margin:0 0 .8rem;font-size:1.15rem}
 .game-videos{display:grid;gap:.75rem;margin:0 0 1.4rem}

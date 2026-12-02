@@ -5,6 +5,7 @@
     "/free-games.xml",
     "/blog/*",
     "/game/*",
+    "/reviews",
     "/sitemap.xml"
   ],
   "exclude": [
