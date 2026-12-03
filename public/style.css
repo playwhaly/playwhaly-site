@@ -169,13 +169,37 @@ footer{margin-top:2rem;padding:.8rem 1rem;border-radius:14px;background:rgba(255
 .intro .badge.latest:hover{color:var(--link)}
 @media (min-width:901px){
   .hero{display:grid;grid-template-columns:640px minmax(0,1fr);gap:2.6rem;align-items:center}
-  /* The premiere card makes the intro taller than the video. Keep the video at the top instead of floating it in the middle. */
-  .hero:has(.premiere:not([hidden])){align-items:start}
   /* stage capped at 640 CSS px: 1280 px maxres is 1:1 at 2x (zoom <=1.06x adds only ~6%) */
   .stage{aspect-ratio:16/9;width:640px}
   .intro{margin:0;width:auto;padding:2.1rem 2.2rem}
   h1{font-size:clamp(1.9rem,3.1vw,2.5rem)}
   .lede{font-size:1.1rem}
+  /* Premiere sits under the hero image (or the live player), full left-column width, horizontal layout. */
+  .hero:has(.premiere:not([hidden])){
+    grid-template-rows:auto auto;
+    grid-template-areas:"stage intro" "premiere intro";
+    column-gap:2.6rem;
+    row-gap:1.15rem;
+    align-items:start;
+  }
+  .hero:has(.premiere:not([hidden])) .stage{grid-area:stage}
+  .hero:has(.premiere:not([hidden])) .intro{grid-area:intro}
+  .hero:has(.premiere:not([hidden])) .premiere{
+    grid-area:premiere;
+    margin:0;
+    display:grid;
+    grid-template-columns:280px minmax(0,1fr);
+    align-items:center;
+  }
+  .hero:has(.premiere:not([hidden])) .premiere-media{aspect-ratio:16/9;height:auto}
+  .hero:has(.premiere:not([hidden])) .premiere-media img{width:100%;height:100%;object-fit:cover}
+  .hero:has(.premiere:not([hidden])) .premiere-body{
+    display:flex;flex-direction:column;justify-content:center;padding:.75rem 1.05rem .8rem;min-width:0
+  }
+  .hero:has(.premiere:not([hidden])) .premiere-title{
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden
+  }
+  .hero:has(.premiere:not([hidden])) .premiere-when{margin:.1rem 0 .55rem}
 }
 @media (min-width:641px) and (max-width:900px){
   .stage{aspect-ratio:16/9;max-width:700px;margin:0 auto}
@@ -211,6 +235,10 @@ footer{margin-top:2rem;padding:.8rem 1rem;border-radius:14px;background:rgba(255
   .premiere-body{padding:.75rem .85rem .9rem}
   .premiere-title{font-size:.95rem}
   .premiere .btn{width:100%;justify-content:center}
+}
+@media (max-width:900px){
+  /* Premiere follows the intro on small screens so the overlapping intro card stays intact. */
+  .hero > .premiere{margin:1rem 0 0}
 }
 @media (prefers-color-scheme:dark){
   .premiere{background:#2a2328;color:#fff7ee;border-color:#4c3f4a}
