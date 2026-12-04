@@ -84,8 +84,12 @@ assert.equal(body.includes("uploadDate"), false);
 const page = renderReviewPage(parsed, "https://playwhaly.com", { gameExists: true, blockedIds: new Set(["dQw4w9WgXcQ"]) });
 assert.match(page, /<title>黑帝斯 Hades｜評測｜威利 Whaly<\/title>/);
 assert.match(page, /一下手就停不下來。/);
+assert.match(page, /class="review-layout"/);
+assert.match(page, /class="review-aside"/);
 assert.match(page, /玩過的平台：PC/);
 assert.match(page, /href="\/game\/hades">看遊戲頁/);
+assert.equal((page.match(/看遊戲頁/g) || []).length, 1);
+assert.match(page, /review-aside[\s\S]*看遊戲頁/);
 assert.match(page, /href="\/reviews">← 回到評測/);
 assert.match(page, /aria-current="page" href="\/reviews">評測/);
 assert.equal(page.includes("來看威利的影片"), false, "premiere or blocked video must stay hidden");
@@ -126,9 +130,23 @@ assert.equal(list.includes("uploadDate"), false);
 
 const game = gameHtml({ slug: "hades", name_zh: "黑帝斯", name_en: "Hades", review: "短評不該當正文" }, "https://playwhaly.com", parsed);
 assert.match(game, /看完整評測頁/);
+assert.match(game, /class="review-layout"/);
 assert.match(game, /href="\/reviews\/hades"/);
+assert.equal((game.match(/看完整評測頁/g) || []).length, 1);
+assert.match(game, /review-aside[\s\S]*看完整評測頁/);
 assert.equal(game.includes("短評不該當正文"), false);
 assert.equal(game.includes("uploadDate"), false);
+
+const gameCover = gameHtml({
+  slug: "hades",
+  name_zh: "黑帝斯",
+  name_en: "Hades",
+  cover: "https://cdn.cloudflare.steamstatic.com/steam/apps/1145360/header.jpg",
+  review: "短評不該當正文",
+}, "https://playwhaly.com", parsed);
+assert.match(gameCover, /class="review-aside-cover"/);
+assert.equal(gameCover.includes('class="game-cover"'), false);
+assert.equal((gameCover.match(/看完整評測頁/g) || []).length, 1);
 
 assert.match(sitemapFromCatalog([], ["hades"]), /https:\/\/playwhaly\.com\/reviews\/hades/);
 

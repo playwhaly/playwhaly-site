@@ -254,20 +254,25 @@ export function renderGamePage(page, origin, article) {
   const done = formatDayZh(page.completed_day);
   if (done && page.status === "已完成") facts.push('<span class="game-meta">' + esc(done) + "完成</span>");
 
-  const cover = page.cover
+  const full = article || page.article || null;
+  const cover = (!full && page.cover)
     ? '<img class="game-cover" src="' + esc(page.cover) + '" alt="' + esc(gameName(page)) + ' 封面" width="460" height="215" loading="lazy" decoding="async">'
     : "";
   const note = page.notes_zh
     ? '<section class="game-note" aria-label="短評"><p class="eyebrow">短評</p><p>' + esc(page.notes_zh) + "</p></section>"
     : "";
-  const full = article || page.article || null;
   const reviewText = String(page.review || "").trim();
   let review = "";
   if (full) {
     review = '<section class="game-review-full" aria-label="評測">' +
       '<p class="eyebrow">評測</p>' +
-      renderReviewArticle(full, { blockedIds: page.blockedVideoIds }) +
-      '<p class="review-more"><a href="/reviews/' + esc(full.slug) + '">看完整評測頁</a></p></section>';
+      renderReviewArticle(full, {
+        blockedIds: page.blockedVideoIds,
+        cover: page.cover,
+        coverAlt: gameName(page) + " 封面",
+        asideLink: { href: "/reviews/" + full.slug, label: "看完整評測頁" },
+      }) +
+      "</section>";
   } else if (reviewText) {
     review = '<section class="game-note" aria-label="評測"><p class="eyebrow">評測</p><p class="game-review">' + esc(reviewText) + "</p></section>";
   }

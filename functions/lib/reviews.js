@@ -293,6 +293,13 @@ function headingHtml(review) {
   return '<span class="gz"' + lang + ">" + esc(only) + "</span>";
 }
 
+
+export function isSafeCover(url) {
+  const raw = String(url || "").trim();
+  if (/^https:\/\//i.test(raw)) return true;
+  return /^\/[^/]/.test(raw);
+}
+
 export function renderReviewArticle(review, opts) {
   if (!review) return "";
   const options = opts || {};
@@ -315,9 +322,22 @@ export function renderReviewArticle(review, opts) {
     ? '<p class="review-video"><a class="btn btn-primary" href="' + esc(video) +
       '" target="_blank" rel="noopener noreferrer">來看威利的影片</a></p>'
     : "";
+  const cover = isSafeCover(options.cover)
+    ? '<img class="review-aside-cover" src="' + esc(options.cover) + '" alt="' +
+      esc(options.coverAlt || (reviewTitle(review) + " 封面")) +
+      '" width="460" height="215" loading="lazy" decoding="async">'
+    : "";
+  const link = options.asideLink && options.asideLink.href
+    ? '<p class="review-more"><a href="' + esc(options.asideLink.href) + '">' +
+      esc(options.asideLink.label || "看更多") + "</a></p>"
+    : "";
+  const asideInner = cover + box + platforms + watch + link;
+  const aside = asideInner
+    ? '<aside class="review-aside"><div class="review-aside-card">' + asideInner + "</div></aside>"
+    : "";
   const body = renderReviewBody(review);
   const article = body ? '<div class="review-body">' + body + "</div>" : "";
-  return box + article + platforms + watch;
+  return '<div class="review-layout">' + aside + article + "</div>";
 }
 
 export function renderReviewPage(review, origin, opts) {
@@ -325,10 +345,11 @@ export function renderReviewPage(review, origin, opts) {
   const title = reviewTitle(review) + "｜評測｜威利 Whaly";
   const description = (review.verdict || "威利寫的《" + reviewTitle(review) + "》評測。").slice(0, 180);
   const canonical = origin + "/reviews/" + review.slug;
-  const article = renderReviewArticle(review, options);
-  const gameLink = options.gameExists
-    ? '<p class="blog-back"><a href="/game/' + esc(review.slug) + '">看遊戲頁</a></p>'
-    : "";
+  const articleOpts = Object.assign({}, options);
+  if (options.gameExists) {
+    articleOpts.asideLink = { href: "/game/" + review.slug, label: "看遊戲頁" };
+  }
+  const article = renderReviewArticle(review, articleOpts);
   const firstImage = review.images && review.images[0] ? origin + mediaPathFor(review.slug, review.images[0]) : origin + "/og-image-1200x630.png";
   const ld = {
     "@context": "https://schema.org",
@@ -386,7 +407,6 @@ export function renderReviewPage(review, origin, opts) {
     <h1>${headingHtml(review)}</h1>
   </div>
   ${article}
-  ${gameLink}
   <footer>
     <div>© 2026 威利 Whaly</div>
     <div class="foot-links">

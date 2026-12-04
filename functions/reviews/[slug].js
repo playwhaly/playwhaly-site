@@ -55,6 +55,8 @@ export async function onRequest(context) {
   if (!review) return notFound(context);
 
   let gameExists = false;
+  let cover = "";
+  let coverAlt = "";
   try {
     const catalog = await loadGamePages(fetchImpl, {
       backlogUrl: env.BACKLOG_CSV_URL || "",
@@ -70,6 +72,10 @@ export async function onRequest(context) {
       const page = findPage(catalog.pages, slug);
       if (!page) return notFound(context);
       gameExists = true;
+      if (page.cover) {
+        cover = page.cover;
+        coverAlt = (page.name_zh || page.name_en || "遊戲") + " 封面";
+      }
     }
   } catch {
     // Catalog down: still show a published KV review.
@@ -78,7 +84,7 @@ export async function onRequest(context) {
   let blockedIds = new Set();
   try { blockedIds = await premiereVideoIds(env, context.nowMs); } catch { /* ignore */ }
 
-  const html = renderReviewPage(review, pageOrigin(url.href), { gameExists, blockedIds });
+  const html = renderReviewPage(review, pageOrigin(url.href), { gameExists, blockedIds, cover, coverAlt });
   return new Response(html, {
     status: 200,
     headers: {

@@ -1528,13 +1528,15 @@ a.game-tier:focus-visible{outline:3px solid #646ECB;outline-offset:3px}
 .review-card-tier.t-a{background:#E07A3D}
 .review-card-tier.t-b{background:#C9A227;color:#2E3670}
 .review-card-tier.t-c,.review-card-tier.t-d{background:#D7DBF0;color:#2E3670}
-.review-verdict{
-  margin:0 0 1.2rem;padding:1rem 1.15rem;background:#fff;
-  border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);
+.review-layout{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:1.2rem 1.5rem;
+  align-items:start;
+  margin:0 0 1.4rem;
 }
-.review-verdict-tier{margin:.35rem 0 .4rem}
-.review-verdict-text{margin:.2rem 0 0;font-size:1.05rem;font-weight:800;line-height:1.55}
-.review-body{margin:0 0 1.2rem;max-width:42rem}
+.review-aside{order:1;min-width:0}
+.review-body{order:2;min-width:0;margin:0}
 .review-body h2,.review-body h3,.review-body h4{
   margin:1.35rem 0 .5rem;font-size:1.12rem;line-height:1.4;
 }
@@ -1550,12 +1552,31 @@ a.game-tier:focus-visible{outline:3px solid #646ECB;outline-offset:3px}
 }
 .review-caption{flex:1 1 12rem}
 .review-credit{font-size:.78rem}
+.review-aside-card{
+  background:#fff;border:1px solid var(--line);border-radius:18px;
+  box-shadow:var(--shadow);padding:1rem 1.15rem 1.15rem;
+}
+.review-aside-cover{
+  display:block;width:100%;height:auto;aspect-ratio:460/215;object-fit:cover;
+  border-radius:14px;border:1px solid var(--line);margin:0 0 .85rem;background:#EDE7F6;
+}
+.review-verdict{margin:0 0 .85rem}
+.review-verdict-tier{margin:.35rem 0 .4rem}
+.review-verdict-text{margin:.2rem 0 0;font-size:1.05rem;font-weight:800;line-height:1.55}
 .review-platforms{margin:0 0 .8rem;color:var(--muted);font-weight:700}
-.review-video{margin:0 0 1.2rem}
+.review-video{margin:0 0 .7rem}
+.review-aside .review-video .btn{display:flex;width:100%;justify-content:center;box-sizing:border-box}
+.review-more{margin:.15rem 0 0}
 .game-review-full{margin:0 0 1.3rem}
 .game-review-full .eyebrow{margin:0 0 .7rem}
-.review-more{margin:.6rem 0 0}
+.review-kicker{max-width:none}
 .review-kicker h1 .ge{display:inline;color:var(--muted);font-weight:700;font-size:.55em;margin-left:.35rem}
+@media (min-width:900px){
+  .review-layout{grid-template-columns:minmax(0,1fr) minmax(16rem,20rem)}
+  .review-body{order:1}
+  .review-aside{order:2}
+  .review-aside-card{position:sticky;top:1rem}
+}
 @media (max-width:640px){
   .review-figure img{max-height:16rem;border-radius:14px}
 }
