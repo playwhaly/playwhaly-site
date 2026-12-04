@@ -1,7 +1,8 @@
-// /reviews lists public games whose backlog 評測 cell has text.
+// /reviews lists public games with a backlog 評測 cell or a published KV review.
 // Uses the same cached catalog as /game. No extra sheet fetch.
-import { loadGamePages } from "./lib/game-catalog.js";
-import { pageOrigin, renderReviewsPage } from "./lib/game-html.js";
+import { loadGamePages } from "../lib/game-catalog.js";
+import { pageOrigin, renderReviewsPage } from "../lib/game-html.js";
+import { listPublishedReviews } from "../lib/reviews.js";
 
 export async function onRequest(context) {
   const method = context.request.method;
@@ -29,8 +30,23 @@ export async function onRequest(context) {
   } catch {
     unavailable = true;
   }
+  let articles = [];
+  try {
+    articles = await listPublishedReviews(env, context.nowMs);
+  } catch {
+    articles = [];
+  }
+  if (unavailable && pages.length === 0 && articles.length) {
+    // Sheet is down, but published KV reviews can still be listed.
+    unavailable = false;
+    pages = [];
+  }
+  if (!unavailable && pages.length) {
+    const publicSlugs = new Set(pages.map((page) => page && page.slug).filter(Boolean));
+    articles = articles.filter((item) => publicSlugs.has(item.slug));
+  }
   const origin = pageOrigin(context.request.url);
-  return new Response(renderReviewsPage(pages, origin, unavailable), {
+  return new Response(renderReviewsPage(pages, origin, unavailable, articles), {
     status: 200,
     headers: {
       "content-type": "text/html; charset=utf-8",

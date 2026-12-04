@@ -1517,3 +1517,66 @@ a.game-tier:focus-visible{outline:3px solid #646ECB;outline-offset:3px}
   .game-video{grid-template-columns:1fr;gap:0}
   .game-video-body{padding:.75rem .9rem .9rem}
 }
+
+.review-card-tier{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:1.4rem;padding:0 .55rem;margin:0 0 .4rem;
+  border-radius:999px;color:#fff;font-weight:800;font-size:.75rem;
+  background:#646ECB;
+}
+.review-card-tier.t-s{background:#C23B4B}
+.review-card-tier.t-a{background:#E07A3D}
+.review-card-tier.t-b{background:#C9A227;color:#2E3670}
+.review-card-tier.t-c,.review-card-tier.t-d{background:#D7DBF0;color:#2E3670}
+.review-layout{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:1.2rem 1.5rem;
+  align-items:start;
+  margin:0 0 1.4rem;
+}
+.review-aside{order:1;min-width:0}
+.review-body{order:2;min-width:0;margin:0}
+.review-body h2,.review-body h3,.review-body h4{
+  margin:1.35rem 0 .5rem;font-size:1.12rem;line-height:1.4;
+}
+.review-body p{margin:0 0 .95rem;line-height:1.75;overflow-wrap:anywhere}
+.review-figure{margin:0 0 1.2rem}
+.review-figure img{
+  display:block;width:100%;height:auto;max-height:28rem;object-fit:cover;
+  border-radius:18px;border:1px solid var(--line);background:#EDE7F6;
+}
+.review-figure figcaption{
+  display:flex;flex-wrap:wrap;gap:.15rem .6rem;justify-content:space-between;
+  margin:.4rem .1rem 0;color:var(--muted);font-size:.82rem;
+}
+.review-caption{flex:1 1 12rem}
+.review-credit{font-size:.78rem}
+.review-aside-card{
+  background:#fff;border:1px solid var(--line);border-radius:18px;
+  box-shadow:var(--shadow);padding:1rem 1.15rem 1.15rem;
+}
+.review-aside-cover{
+  display:block;width:100%;height:auto;aspect-ratio:460/215;object-fit:cover;
+  border-radius:14px;border:1px solid var(--line);margin:0 0 .85rem;background:#EDE7F6;
+}
+.review-verdict{margin:0 0 .85rem}
+.review-verdict-tier{margin:.35rem 0 .4rem}
+.review-verdict-text{margin:.2rem 0 0;font-size:1.05rem;font-weight:800;line-height:1.55}
+.review-platforms{margin:0 0 .8rem;color:var(--muted);font-weight:700}
+.review-video{margin:0 0 .7rem}
+.review-aside .review-video .btn{display:flex;width:100%;justify-content:center;box-sizing:border-box}
+.review-more{margin:.15rem 0 0}
+.game-review-full{margin:0 0 1.3rem}
+.game-review-full .eyebrow{margin:0 0 .7rem}
+.review-kicker{max-width:none}
+.review-kicker h1 .ge{display:inline;color:var(--muted);font-weight:700;font-size:.55em;margin-left:.35rem}
+@media (min-width:900px){
+  .review-layout{grid-template-columns:minmax(0,1fr) minmax(16rem,20rem)}
+  .review-body{order:1}
+  .review-aside{order:2}
+  .review-aside-card{position:sticky;top:1rem}
+}
+@media (max-width:640px){
+  .review-figure img{max-height:16rem;border-radius:14px}
+}

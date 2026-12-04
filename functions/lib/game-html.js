@@ -3,6 +3,7 @@
 import { GAME_SITE } from "./game-catalog.js";
 import { siteNav } from "./site-nav.js";
 import { asset } from "./assets.js";
+import { renderReviewArticle, mergeReviewCards, cardHref, cardExcerpt } from "./reviews.js";
 
 const PAW_SVG = '<svg fill="#6470C8" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15.5" rx="6.2" ry="5"/><circle cx="4.8" cy="8.6" r="2.15"/><circle cx="9" cy="5.8" r="2.35"/><circle cx="15.2" cy="5.8" r="2.35"/><circle cx="19.2" cy="8.6" r="2.15"/></svg>';
 
@@ -192,7 +193,10 @@ function jsonLd(page, canonical, origin) {
     if (video.date) node.datePublished = video.date;
     graph.push(node);
   }
-  const review = String(page.review || "").trim();
+  const article = page.article;
+  const review = article && article.verdict
+    ? article.verdict
+    : String((article && article.body_md) || page.review || "").trim();
   if (review) {
     graph.push({
       "@type": "Review",
@@ -229,7 +233,8 @@ function videosHtml(page) {
     '<div class="game-videos">' + cards + "</div></section>";
 }
 
-export function renderGamePage(page, origin) {
+export function renderGamePage(page, origin, article) {
+  if (article) page = Object.assign({}, page, { article });
   const title = documentTitle(page);
   const description = metaDescription(page);
   const canonical = origin + "/game/" + page.slug;
@@ -249,16 +254,28 @@ export function renderGamePage(page, origin) {
   const done = formatDayZh(page.completed_day);
   if (done && page.status === "已完成") facts.push('<span class="game-meta">' + esc(done) + "完成</span>");
 
-  const cover = page.cover
+  const full = article || page.article || null;
+  const cover = (!full && page.cover)
     ? '<img class="game-cover" src="' + esc(page.cover) + '" alt="' + esc(gameName(page)) + ' 封面" width="460" height="215" loading="lazy" decoding="async">'
     : "";
   const note = page.notes_zh
     ? '<section class="game-note" aria-label="短評"><p class="eyebrow">短評</p><p>' + esc(page.notes_zh) + "</p></section>"
     : "";
   const reviewText = String(page.review || "").trim();
-  const review = reviewText
-    ? '<section class="game-note" aria-label="評測"><p class="eyebrow">評測</p><p class="game-review">' + esc(reviewText) + "</p></section>"
-    : "";
+  let review = "";
+  if (full) {
+    review = '<section class="game-review-full" aria-label="評測">' +
+      '<p class="eyebrow">評測</p>' +
+      renderReviewArticle(full, {
+        blockedIds: page.blockedVideoIds,
+        cover: page.cover,
+        coverAlt: gameName(page) + " 封面",
+        asideLink: { href: "/reviews/" + full.slug, label: "看完整評測頁" },
+      }) +
+      "</section>";
+  } else if (reviewText) {
+    review = '<section class="game-note" aria-label="評測"><p class="eyebrow">評測</p><p class="game-review">' + esc(reviewText) + "</p></section>";
+  }
   let store = "";
   if (page.store_status === "delisted") {
     store = '<p class="game-store"><span class="tier-link is-delisted">已下架</span></p>';
@@ -381,20 +398,12 @@ function reviewExcerpt(text) {
   return flat.slice(0, 80) + "…";
 }
 
-export function renderReviewsPage(pages, origin, unavailable) {
-  const rows = [];
-  if (!unavailable) {
-    for (const page of pages || []) {
-      const text = String(page && page.review || "").trim();
-      if (!text || !page.slug) continue;
-      rows.push(page);
-    }
-    rows.sort((a, b) => String(a.name_zh || a.name_en || "").localeCompare(String(b.name_zh || b.name_en || ""), "zh-Hant"));
-  }
+export function renderReviewsPage(pages, origin, unavailable, articles) {
+  const rows = unavailable ? mergeReviewCards([], articles) : mergeReviewCards(pages, articles);
   const canonical = origin + "/reviews";
   const description = "威利寫過的遊戲評測。";
   let body;
-  if (unavailable) {
+  if (unavailable && !rows.length) {
     body = '<div class="now-empty"><strong>暫時讀不到</strong>暫時讀不到評測，請稍後再試～</div>';
   } else if (!rows.length) {
     body = '<div class="now-empty"><strong>還沒有評測</strong>有寫下來的時候會出現在這裡。</div>';
@@ -405,8 +414,11 @@ export function renderReviewsPage(pages, origin, unavailable) {
       const title = zh && en && zh !== en
         ? esc(zh) + ' <span class="ge" lang="en">' + esc(en) + "</span>"
         : esc(zh || en || page.display_name || "遊戲");
-      return '<a class="review-card" href="/game/' + esc(page.slug) + '"><h2>' + title + "</h2><p>" +
-        esc(reviewExcerpt(page.review)) + "</p></a>";
+      const tier = page.tier && /^[SABCD]$/.test(page.tier)
+        ? '<span class="review-card-tier t-' + page.tier.toLowerCase() + '">' + esc(page.tier) + " 級</span>"
+        : "";
+      return '<a class="review-card" href="' + esc(cardHref(page)) + '"><h2>' + title + "</h2>" +
+        tier + "<p>" + esc(cardExcerpt(page)) + "</p></a>";
     }).join("") + "</div>";
   }
   return `<!DOCTYPE html>

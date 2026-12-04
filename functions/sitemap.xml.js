@@ -2,6 +2,7 @@
 // A backlog sheet that cannot be read still returns the static URLs, with no game
 // URLs, so a hidden row is never listed just because 公開 could not be checked.
 import { loadGamePages, renderSitemap } from "./lib/game-catalog.js";
+import { listPublishedReviews } from "./lib/reviews.js";
 
 export async function onRequest(context) {
   const method = context.request.method;
@@ -28,9 +29,19 @@ export async function onRequest(context) {
   } catch {
     pages = [];
   }
+  let reviewSlugs = [];
+  try {
+    const articles = await listPublishedReviews(env, context.nowMs);
+    const publicSlugs = new Set(pages.map((page) => page && page.slug).filter(Boolean));
+    reviewSlugs = articles
+      .map((item) => item && item.slug)
+      .filter((slug) => slug && (!pages.length || publicSlugs.has(slug)));
+  } catch {
+    reviewSlugs = [];
+  }
   let body = "";
   try {
-    body = renderSitemap(pages);
+    body = renderSitemap(pages, reviewSlugs);
   } catch {
     body = renderSitemap([]);
   }

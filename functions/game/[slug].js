@@ -3,6 +3,7 @@
 // published just because the privacy column was unreachable.
 import { loadGamePages, findPage } from "../lib/game-catalog.js";
 import { pageOrigin, renderGamePage, renderUnavailable } from "../lib/game-html.js";
+import { getReview, premiereVideoIds } from "../lib/reviews.js";
 
 const HTML_CACHE = 600;
 
@@ -67,5 +68,12 @@ export async function onRequest(context) {
   if (!catalog.ok) return htmlResponse(renderUnavailable(), 503, 60);
   const page = findPage(catalog.pages, slug);
   if (!page) return notFound(context);
-  return htmlResponse(renderGamePage(page, pageOrigin(url.href)), 200, HTML_CACHE);
+  let article = null;
+  try { article = await getReview(env, slug, context.nowMs); } catch { article = null; }
+  try {
+    page.blockedVideoIds = await premiereVideoIds(env, context.nowMs);
+  } catch {
+    page.blockedVideoIds = new Set();
+  }
+  return htmlResponse(renderGamePage(page, pageOrigin(url.href), article), 200, HTML_CACHE);
 }

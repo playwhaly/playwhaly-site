@@ -8,7 +8,9 @@ playwhaly.com is 威利 Whaly's public gaming site. It is a calm place for video
 - /free  Limited time free games, plus a collapsed list of free in-game items and DLC. Claim links go only to official stores or official game sites
 - /backlog  The public game list, with search and filters. Each public game links to /game/<slug>
 - /tier  Whaly's own yearly game tiers (S to D), with short reviews and links to his videos
-- /game/<slug>  One public page per game: status, tier when there is one, and published videos only
+- /game/<slug>  One public page per game: status, tier when there is one, a written review when one is published, and published videos only
+- /reviews  Written reviews. The short sheet summary is on the card; a published long-form review opens at /reviews/<slug>
+- /reviews/<slug>  One published review, shown only after its publish time. Scheduled or premiere videos are not linked
 - /spin  A wheel that picks one unplayed game
 - /blog  Weekly Sunday recap of game news and long-form videos
 - /amiao  Version history of 阿喵, the cat-style AI companion who plays and comments along in videos

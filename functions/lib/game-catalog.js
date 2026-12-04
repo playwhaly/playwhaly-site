@@ -639,7 +639,7 @@ function xml(value) {
     .replace(/"/g, "&quot;");
 }
 
-export function renderSitemap(pages) {
+export function renderSitemap(pages, reviewSlugs) {
   const blocks = STATIC_URLS.map(([loc, freq]) =>
     "  <url>\n    <loc>" + xml(loc) + "</loc>\n    <changefreq>" + freq + "</changefreq>\n  </url>");
   const games = (pages || []).slice().sort((a, b) => String(a.slug).localeCompare(String(b.slug)));
@@ -653,6 +653,16 @@ export function renderSitemap(pages) {
       "  <url>\n    <loc>" + xml(SITE + "/game/" + page.slug) + "</loc>\n" +
       (lastmod ? "    <lastmod>" + lastmod + "</lastmod>\n" : "") +
       "    <changefreq>weekly</changefreq>\n  </url>"
+    );
+  }
+  const reviews = (reviewSlugs || []).map((slug) => String(slug || "")).filter(Boolean);
+  reviews.sort();
+  const seen = new Set();
+  for (const slug of reviews) {
+    if (seen.has(slug)) continue;
+    seen.add(slug);
+    blocks.push(
+      "  <url>\n    <loc>" + xml(SITE + "/reviews/" + slug) + "</loc>\n    <changefreq>weekly</changefreq>\n  </url>"
     );
   }
   return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
