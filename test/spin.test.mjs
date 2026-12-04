@@ -19,7 +19,7 @@ assert.match(indexHtml, new RegExp(`<meta name="twitter:description" content="${
 
 assert.match(spinHtml, /<a class="pill keep is-active" aria-current="page" href="\/spin">今天玩什麼<\/a>\s*<a class="pill keep" href="\/free">限時免費<\/a>\s*<a class="pill keep" href="\/tier">遊戲分級<\/a>\s*<a class="pill keep" href="\/reviews">評測<\/a>/);
 assert.match(spinHtml, /<div class="nav-more">\s*<button type="button" class="pill keep nav-more-btn" aria-expanded="false" aria-haspopup="true" aria-controls="nav-more-menu">更多<\/button>/);
-assert.match(spinHtml, /src="\/nav-more\.js"/);
+assert.match(spinHtml, /src="\/nav-more\.js\?v=\d+"/);
 assert.match(spinHtml, /<a class="pill keep" href="\/blog">部落格<\/a>\s*<a class="pill keep" href="\/backlog">遊戲清單<\/a>\s*<a class="pill keep" href="\/amiao">阿喵成長史<\/a>/);
 assert.doesNotMatch(spinHtml, /<div class="nav-more-menu">[\s\S]*href="\/free"/);
 assert.doesNotMatch(spinHtml, /<div class="nav-more-menu">[\s\S]*href="\/tier"/);

@@ -32,7 +32,7 @@ Pretty URLs work on Cloudflare Pages (`free.html` is served at `/free`).
 
 The project must be Git connected, or deployed with Wrangler. Dashboard Direct Upload does not support Functions. If the Pages root directory is set to `public`, the Function in `functions/` will not be picked up.
 
-`public/_headers` adds safe security headers to static pages (nosniff, referrer policy, framing limits, a narrow CSP that only covers framing, plugins, `<base>` and forms, Permissions-Policy and HSTS) and a one day cache for `/assets/*`. Functions set their own headers.
+`public/_headers` adds safe security headers to static pages (nosniff, referrer policy, framing limits, a narrow CSP that only covers framing, plugins, `<base>` and forms, Permissions-Policy and HSTS). HTML and other non-asset paths revalidate immediately (`max-age=0, must-revalidate`). CSS and JS stay at a 4-hour cache; first-party `<link>` and `<script>` tags append `?v=` (bump `ASSET_VERSION` in `functions/lib/assets.js` and the same token in `public/*.html` when those files change) so a deploy is not served from the previous cache. `/assets/*` stays cached for one day. Functions set their own headers.
 
 `public/_routes.json` limits Function invocation to `/api/*`, `/free-games.xml`, `/blog/rss.xml`, `/blog/*`, `/game/*` and `/sitemap.xml`, and excludes `/robots.txt` and `/llms.txt`, so ordinary page views stay static and those files are not swallowed by Functions.
 
