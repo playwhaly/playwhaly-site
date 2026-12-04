@@ -3,6 +3,7 @@
 // binding is absent or unreadable.
 
 import { siteNav } from "./site-nav.js";
+import { asset } from "./assets.js";
 
 const CACHE_SECONDS = 300;
 export const BLOG_KV_KEY = "posts";
@@ -384,8 +385,8 @@ export function renderPostPage(post, origin) {
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/pages.css">
+<link rel="stylesheet" href="${asset("/style.css")}">
+<link rel="stylesheet" href="${asset("/pages.css")}">
 </head>
 <body data-page="blog">
 <div class="wrap">
@@ -422,8 +423,8 @@ export function renderPostPage(post, origin) {
   </footer>
 </div>
 <aside id="amiao-corner" hidden></aside>
-<script src="/nav-more.js" defer></script>
-<script src="/amiao.js" defer></script>
+<script src="${asset("/nav-more.js")}" defer></script>
+<script src="${asset("/amiao.js")}" defer></script>
 </body>
 </html>
 `;

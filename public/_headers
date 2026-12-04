@@ -1,6 +1,10 @@
 # Cloudflare Pages static headers. Functions (/api/*, /free-games.xml) set their own.
 # The CSP only limits framing, plugins, <base> and form targets, so scripts, images,
 # fonts and the Twitch/YouTube players keep working.
+# Do not set Cache-Control on /* — Pages combines matching rules, so a max-age=0
+# on /* would also be appended to CSS, JS and /assets/*. HTML already revalidates
+# (max-age=0, must-revalidate). CSS/JS stay at the default 4-hour cache and are
+# cache-busted with ?v= (see functions/lib/assets.js).
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

@@ -2,6 +2,7 @@
 // video is the sheet's public date (YYYY-MM-DD), never a YouTube upload time.
 import { GAME_SITE } from "./game-catalog.js";
 import { siteNav } from "./site-nav.js";
+import { asset } from "./assets.js";
 
 const PAW_SVG = '<svg fill="#6470C8" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15.5" rx="6.2" ry="5"/><circle cx="4.8" cy="8.6" r="2.15"/><circle cx="9" cy="5.8" r="2.35"/><circle cx="15.2" cy="5.8" r="2.35"/><circle cx="19.2" cy="8.6" r="2.15"/></svg>';
 
@@ -294,8 +295,8 @@ export function renderGamePage(page, origin) {
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/pages.css">
+<link rel="stylesheet" href="${asset("/style.css")}">
+<link rel="stylesheet" href="${asset("/pages.css")}">
 <script type="application/ld+json">${jsonText(jsonLd(page, canonical, origin))}</script>
 </head>
 <body data-page="game">
@@ -336,8 +337,8 @@ export function renderGamePage(page, origin) {
   </footer>
 </div>
 <aside id="amiao-corner" hidden></aside>
-<script src="/nav-more.js" defer></script>
-<script src="/amiao.js" defer></script>
+<script src="${asset("/nav-more.js")}" defer></script>
+<script src="${asset("/amiao.js")}" defer></script>
 </body>
 </html>
 `;
@@ -354,8 +355,8 @@ export function renderUnavailable() {
 <meta name="description" content="暫時讀不到遊戲清單，請稍後再試。">
 <meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/pages.css">
+<link rel="stylesheet" href="${asset("/style.css")}">
+<link rel="stylesheet" href="${asset("/pages.css")}">
 </head>
 <body data-page="game">
 <div class="wrap">
@@ -427,8 +428,8 @@ export function renderReviewsPage(pages, origin, unavailable) {
 <meta name="twitter:title" content="評測｜威利 Whaly">
 <meta name="twitter:description" content="${esc(description)}">
 <link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/pages.css">
+<link rel="stylesheet" href="${asset("/style.css")}">
+<link rel="stylesheet" href="${asset("/pages.css")}">
 </head>
 <body data-page="reviews">
 <div class="wrap">
@@ -452,7 +453,7 @@ export function renderReviewsPage(pages, origin, unavailable) {
     </div>
   </footer>
 </div>
-<script src="/nav-more.js" defer></script>
+<script src="${asset("/nav-more.js")}" defer></script>
 </body>
 </html>
 `;

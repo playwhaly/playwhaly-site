@@ -35,7 +35,7 @@ assert.match(blogPost, /<a class="pill keep is-active" aria-current="page" href=
 
 const page = renderReviewsPage([], "https://playwhaly.com");
 assert.match(page, /<a class="pill keep is-active" aria-current="page" href="\/reviews">評測<\/a>/);
-assert.match(page, /src="\/nav-more\.js"/);
+assert.match(page, /src="\/nav-more\.js\?v=\d+"/);
 
 const post = renderPostPage({
   week_end: "2026-12-07",
@@ -44,7 +44,7 @@ const post = renderPostPage({
   summary: "摘要"
 }, "https://playwhaly.com");
 assert.match(post, /<button type="button" class="pill keep nav-more-btn is-active" aria-expanded="false" aria-haspopup="true" aria-controls="nav-more-menu">更多<\/button>/);
-assert.match(post, /src="\/nav-more\.js"/);
+assert.match(post, /src="\/nav-more\.js\?v=\d+"/);
 assert.match(post, /href="\/amiao">阿喵成長史<\/a>/);
 assert.match(post, /href="\/reviews">評測<\/a>/);
 assert.doesNotMatch(post, /href="\/">首頁<\/a>/);
