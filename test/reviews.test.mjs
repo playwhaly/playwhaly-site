@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { gamesFromCsv, readBacklogCsv } from "../functions/api/backlog.js";
 import { buildGamePages, renderSitemap } from "../functions/lib/game-catalog.js";
 import { renderGamePage, renderReviewsPage } from "../functions/lib/game-html.js";
-import { onRequest as reviews } from "../functions/reviews.js";
+import { onRequest as reviews } from "../functions/reviews/index.js";
 
 const csv = [
   "name_en,name_zh,platforms,公開,評測",
@@ -64,6 +64,8 @@ assert.match(empty, /還沒有評測/);
 assert.match(renderSitemap([]), /<loc>https:\/\/playwhaly\.com\/reviews<\/loc>/);
 const routes = JSON.parse(readFileSync(new URL("../public/_routes.json", import.meta.url), "utf8"));
 assert.ok(routes.include.includes("/reviews"));
+assert.ok(routes.include.includes("/reviews/*"));
+assert.ok(routes.include.includes("/reviews-media/*"));
 
 const res = await reviews({
   request: new Request("https://playwhaly.com/reviews"),

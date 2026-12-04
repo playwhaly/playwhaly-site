@@ -6,6 +6,8 @@
     "/blog/*",
     "/game/*",
     "/reviews",
+    "/reviews/*",
+    "/reviews-media/*",
     "/sitemap.xml"
   ],
   "exclude": [

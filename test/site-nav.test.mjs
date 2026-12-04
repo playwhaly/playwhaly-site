@@ -48,3 +48,7 @@ assert.match(post, /src="\/nav-more\.js\?v=\d+"/);
 assert.match(post, /href="\/amiao">阿喵成長史<\/a>/);
 assert.match(post, /href="\/reviews">評測<\/a>/);
 assert.doesNotMatch(post, /href="\/">首頁<\/a>/);
+
+const reviewArticle = siteNav("/reviews/hades");
+assert.match(reviewArticle, /<a class="pill keep is-active" aria-current="page" href="\/reviews">評測<\/a>/);
+assert.doesNotMatch(reviewArticle, /nav-more-btn is-active/);

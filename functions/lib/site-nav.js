@@ -16,7 +16,8 @@ const MORE = [
 function isCurrent(href, current) {
   if (!current) return false;
   if (href === current) return true;
-  return href === "/blog" && (current === "/blog" || current.startsWith("/blog/"));
+  if (href === "/blog" && (current === "/blog" || current.startsWith("/blog/"))) return true;
+  return href === "/reviews" && (current === "/reviews" || current.startsWith("/reviews/"));
 }
 
 function pill(href, label, current) {
