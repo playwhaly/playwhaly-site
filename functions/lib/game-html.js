@@ -356,6 +356,7 @@ export function renderGamePage(page, origin, article) {
 </div>
 <aside id="amiao-corner" hidden></aside>
 <script src="${asset("/nav-more.js")}" defer></script>
+<script src="${asset("/analytics.js")}" defer></script>
 <script src="${asset("/amiao.js")}" defer></script>
 </body>
 </html>
@@ -467,6 +468,7 @@ export function renderReviewsPage(pages, origin, unavailable, articles) {
   </footer>
 </div>
 <script src="${asset("/nav-more.js")}" defer></script>
+<script src="${asset("/analytics.js")}" defer></script>
 </body>
 </html>
 `;
