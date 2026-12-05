@@ -642,12 +642,28 @@ function xml(value) {
     .replace(/"/g, "&quot;");
 }
 
+// A /game page is thin when it adds nothing beyond the backlog row: no public
+// video, no tier, no short note, no review text and no published review article.
+// Thin pages get noindex,follow and are left out of the sitemap. A page leaves
+// this state on its own the moment any of those exists, at the next render.
+export function isThinGamePage(page, hasArticle) {
+  if (!page) return false;
+  if (hasArticle) return false;
+  if (Array.isArray(page.videos) && page.videos.length) return false;
+  if (page.tier) return false;
+  if (String(page.notes_zh || "").trim()) return false;
+  if (String(page.review || "").trim()) return false;
+  return true;
+}
+
 export function renderSitemap(pages, reviewSlugs) {
   const blocks = STATIC_URLS.map(([loc, freq]) =>
     "  <url>\n    <loc>" + xml(loc) + "</loc>\n    <changefreq>" + freq + "</changefreq>\n  </url>");
+  const reviewed = new Set((reviewSlugs || []).map((slug) => String(slug || "")).filter(Boolean));
   const games = (pages || []).slice().sort((a, b) => String(a.slug).localeCompare(String(b.slug)));
   for (const page of games) {
     if (!page.slug) continue;
+    if (isThinGamePage(page, reviewed.has(page.slug))) continue;
     let lastmod = "";
     for (const video of page.videos || []) {
       if (video.date && video.date > lastmod) lastmod = video.date;
