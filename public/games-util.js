@@ -216,6 +216,7 @@
       completed: "已完成", done: "已完成", finished: "已完成", "已完成": "已完成",
       playing: "遊玩中", "in progress": "遊玩中", "in-progress": "遊玩中", "遊玩中": "遊玩中",
       planned: "未玩", backlog: "未玩", todo: "未玩", unplayed: "未玩", "未玩": "未玩",
+      played: "遊玩過", "played before": "遊玩過", "遊玩過": "遊玩過",
       dropped: "放棄", abandoned: "放棄", "放棄": "放棄"
     };
     return map[v] || map[v.toLowerCase()] || v || "未玩";
@@ -224,6 +225,7 @@
     var label = statusLabel(status);
     var cls = label === "已完成" ? "status-done"
       : label === "遊玩中" ? "status-play"
+      : label === "遊玩過" ? "status-played"
       : label === "放棄" ? "status-dropped"
       : "status-todo";
     return '<span class="status-chip ' + cls + '">' + esc(label) + "</span>";

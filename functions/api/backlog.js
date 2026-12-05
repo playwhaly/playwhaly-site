@@ -68,6 +68,12 @@ const STATUS_MAP = {
   todo: "未玩",
   unplayed: "未玩",
   未玩: "未玩",
+  played: "遊玩過",
+  "played before": "遊玩過",
+  遊玩過: "遊玩過",
+  dropped: "放棄",
+  abandoned: "放棄",
+  放棄: "放棄",
 };
 
 let memoryCache = { at: 0, body: null };
@@ -302,6 +308,7 @@ export function summarize(games) {
   const completed = list.filter((g) => g.status === "已完成");
   const playing = list.filter((g) => g.status === "遊玩中");
   const todo = list.filter((g) => g.status === "未玩");
+  const played = list.filter((g) => g.status === "遊玩過");
   const recentlyCompleted = completed
     .slice()
     .sort((a, b) => String(b.completed_date || "").localeCompare(String(a.completed_date || "")))
@@ -312,6 +319,7 @@ export function summarize(games) {
       completed: completed.length,
       playing: playing.length,
       todo: todo.length,
+      played: played.length,
     },
     playing,
     recentlyCompleted,

@@ -122,6 +122,7 @@ function statusChip(status) {
   if (!status) return "";
   const cls = status === "已完成" ? "status-done"
     : status === "遊玩中" ? "status-play"
+    : status === "遊玩過" ? "status-played"
     : status === "放棄" ? "status-dropped"
     : "status-todo";
   return '<span class="status-chip ' + cls + '">' + esc(status) + "</span>";
