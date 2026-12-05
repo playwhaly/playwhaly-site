@@ -1,6 +1,6 @@
 // Server-rendered /game/<slug> HTML. Public fields only. The publish day on a
 // video is the sheet's public date (YYYY-MM-DD), never a YouTube upload time.
-import { GAME_SITE } from "./game-catalog.js";
+import { GAME_SITE, isThinGamePage } from "./game-catalog.js";
 import { siteNav } from "./site-nav.js";
 import { asset } from "./assets.js";
 import { renderReviewArticle, mergeReviewCards, cardHref, cardExcerpt } from "./reviews.js";
@@ -240,6 +240,9 @@ export function renderGamePage(page, origin, article) {
   const description = metaDescription(page);
   const canonical = origin + "/game/" + page.slug;
   const image = ogImage(page, origin);
+  // Thin pages stay reachable (and follow-able) but are kept out of the index.
+  const robots = isThinGamePage(page, Boolean(article || page.article))
+    ? '\n<meta name="robots" content="noindex,follow">' : "";
   const facts = [];
   const chip = statusChip(page.status);
   if (chip) facts.push(chip);
@@ -292,7 +295,7 @@ export function renderGamePage(page, origin, article) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="theme-color" content="#FFF7EE">
-<meta name="description" content="${esc(description)}">
+<meta name="description" content="${esc(description)}">${robots}
 <link rel="canonical" href="${esc(canonical)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
@@ -356,6 +359,7 @@ export function renderGamePage(page, origin, article) {
 </div>
 <aside id="amiao-corner" hidden></aside>
 <script src="${asset("/nav-more.js")}" defer></script>
+<script src="${asset("/analytics.js")}" defer></script>
 <script src="${asset("/amiao.js")}" defer></script>
 </body>
 </html>
@@ -467,6 +471,7 @@ export function renderReviewsPage(pages, origin, unavailable, articles) {
   </footer>
 </div>
 <script src="${asset("/nav-more.js")}" defer></script>
+<script src="${asset("/analytics.js")}" defer></script>
 </body>
 </html>
 `;

@@ -6,6 +6,7 @@ import {
   baseSlug,
   buildGamePages,
   loadGamePages,
+  isThinGamePage,
   overlapsHidden,
   renderSitemap,
   resetGameCache,
@@ -157,7 +158,35 @@ const hadesHtml = await hadesRes.text();
 assert.match(hadesHtml, /遊玩中/);
 assert.match(hadesHtml, /property="og:image" content="http:\/\/127\.0\.0\.1:8788\/og-image-1200x630\.png"/);
 assert.equal(hadesHtml.includes("VideoObject"), false, "no video object without a published video");
+assert.match(hadesHtml, /<meta name="robots" content="noindex,follow">/, "thin page must be noindex,follow");
+// Pages with a video, tier or note stay indexable.
+assert.equal(html.includes('name="robots"'), false, "page with videos must stay indexable");
 assert.equal(hadesHtml.includes("uploadDate"), false, "rendered game page contained uploadDate");
+
+// Thin rule: noindex only with no video, tier, note, review text or article.
+assert.equal(isThinGamePage({ videos: [], tier: "", notes_zh: "", review: "" }, false), true);
+assert.equal(isThinGamePage({ videos: [{ id: "x" }] }, false), false);
+assert.equal(isThinGamePage({ videos: [], tier: "S" }, false), false);
+assert.equal(isThinGamePage({ videos: [], notes_zh: "短評" }, false), false);
+assert.equal(isThinGamePage({ videos: [], review: "評測" }, false), false);
+assert.equal(isThinGamePage({ videos: [] }, true), false);
+{
+  const thinMap = renderSitemap([
+    { slug: "thin", videos: [] },
+    { slug: "has-video", videos: [{ id: "a", date: "2024-01-01" }] },
+    { slug: "has-article", videos: [] },
+  ], ["has-article"]);
+  assert.equal(thinMap.includes("/game/thin<"), false);
+  assert.match(thinMap, /\/game\/has-video</);
+  assert.match(thinMap, /\/game\/has-article</);
+}
+// Pages that gain a video, tier or article drop the robots tag on the next render.
+{
+  const outer = await gamePage({ request: request("/game/outer-wilds"), env: env(), fetch: fixtureFetch() });
+  assert.equal((await outer.text()).includes('name="robots"'), false);
+  const stardew = await gamePage({ request: request("/game/stardew-valley"), env: env(), fetch: fixtureFetch() });
+  assert.equal((await stardew.text()).includes('name="robots"'), false);
+}
 
 const hidden = await gamePage({
   request: request("/game/secret-game"),
@@ -211,7 +240,8 @@ assert.match(xml, /<loc>https:\/\/playwhaly\.com\/tier<\/loc>/);
 assert.match(xml, /<loc>https:\/\/playwhaly\.com\/game\/the-forest<\/loc>/);
 assert.match(xml, /<loc>https:\/\/playwhaly\.com\/game\/stardew-valley<\/loc>/);
 assert.match(xml, /<loc>https:\/\/playwhaly\.com\/game\/outer-wilds<\/loc>/);
-assert.match(xml, new RegExp("<loc>https://playwhaly\\.com/game/" + hades.slug + "</loc>"));
+// Hades has no public video, tier, note or review: thin, so it is not in the sitemap.
+assert.equal(xml.includes("/game/" + hades.slug), false, "thin page listed in sitemap");
 assert.match(xml, /<lastmod>2024-11-20<\/lastmod>/);
 assert.equal(xml.includes("secret-game"), false);
 assert.equal(xml.includes("bbbbbbbbbbb"), false);
@@ -281,7 +311,7 @@ assert.equal(xmlDown.includes("/game/"), false);
   const { renderGamePage } = await import("../functions/lib/game-html.js");
   const body = renderGamePage(pages[0], "https://playwhaly.com");
   assert.match(body, /<h1><span class="gz">&lt;script&gt;<\/span>/);
-  assert.equal((body.match(/<script/g) || []).length, 3);
+  assert.equal((body.match(/<script/g) || []).length, 4);
   assert.match(body, /<link rel="canonical" href="https:\/\/playwhaly\.com\/game\/safe">/);
   assert.equal(body.includes("uploadDate"), false, "rendered game page contained uploadDate");
 }
