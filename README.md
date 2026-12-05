@@ -24,6 +24,10 @@ Static site for playwhaly.com, hosted on Cloudflare Pages.
 
 Pretty URLs work on Cloudflare Pages (`free.html` is served at `/free`).
 
+## Analytics and UTM
+
+`public/analytics.js` loads the Cloudflare Web Analytics beacon (free, no cookies) once its `TOKEN` is set. It ships empty, so it does nothing until then. Setup steps and the UTM convention for links we hand out are in `docs/analytics.md`.
+
 ## Pages settings
 
 - Framework preset: None
