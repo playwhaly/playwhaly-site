@@ -1,0 +1,54 @@
+{
+  "slug": "recap-2026-12-06",
+  "layout": "highlights",
+  "week_title": "示例長文標題不要上線",
+  "week_label": "2026年 第49週",
+  "week_start": "2026-11-30",
+  "week_end": "2026-12-06",
+  "published": "2026-12-06",
+  "cover": "/assets/og-not-used.jpg",
+  "cover_alt": "舊封面",
+  "hero": {
+    "image": "https://example.com/hero.jpg",
+    "alt": "封面來自這一則",
+    "item_title": "示例新聞"
+  },
+  "summary": "這是測試用摘要。",
+  "intro": [
+    "這段介紹不應出現在長文頁。",
+    "第二段介紹也不應出現。"
+  ],
+  "news": [
+    {
+      "theme": "限免",
+      "title": "列表新聞標題不應出現",
+      "body": "列表新聞正文不應出現。",
+      "source": {
+        "label": "來源",
+        "url": "https://example.com/news"
+      }
+    }
+  ],
+  "highlights": [
+    {
+      "theme": "精選",
+      "title": "長文下方的精選",
+      "body": "精選應出現在文章下面。",
+      "source": {
+        "label": "來源",
+        "url": "https://example.com/highlight"
+      }
+    }
+  ],
+  "videos": [
+    {
+      "youtube_id": "dQw4w9WgXcQ",
+      "title": "示例影片不要上線",
+      "take": "影片應出現在文章下面。"
+    }
+  ],
+  "cta_question": "這週你最想玩哪一款？",
+  "has_article": true,
+  "article_md": "這週遊戲圈有點忙，先用一段話把重點講完。\n\n## 新聞重點\n\n### 免費擴充來了\n\n持有遊戲的人全部免費。想回坑的人可以先看[官方消息](https://example.com/news)。\n\n- 第一則重點\n- 第二則重點\n\n1. 先看發表會\n2. 再決定要不要回坑\n\n> 免費這件事我先鼓掌。\n\n這裡有一張圖：\n\n![示例封面](https://example.com/hero.jpg)\n\n不要執行這段：<script>alert(1)</script>\n\n也不要點這個：[壞連結](javascript:alert(1))\n\nhttp 圖片應被丢掉：![壞圖](http://example.com/x.jpg)\n\n文內還有一段 **粗體** 和 `程式碼`。\n\n# 這行應變成二級標題\n\n[圖：slide-01]\n",
+  "article_source": "吐槽王"
+}

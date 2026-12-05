@@ -165,6 +165,18 @@
     "date_range": {
       "type": "string",
       "description": "Optional preformatted date-range line. When omitted, the site builds 「本週遊戲重點 MM/DD–MM/DD」 from week_start and week_end."
+    },
+    "has_article": {
+      "type": "boolean",
+      "description": "When true and article_md is a non-empty string, /blog/{slug} uses the long-article layout instead of the list recap (intro and news). Highlights and videos still appear below the article when present. Accepts the boolean true, and also the strings \"true\" and \"1\" if a flow stringifies the flag."
+    },
+    "article_md": {
+      "type": "string",
+      "description": "Optional Traditional Chinese markdown for the long-article layout. The site renderer supports H2/H3 (a leading # is shown as H2 so the page keeps one H1), paragraphs, lists, blockquotes, links and https images only. Raw HTML is escaped. Links use target=_blank and rel=noopener noreferrer. javascript: and data: URLs are dropped. Empty or omitted, or has_article not true, keeps the list recap."
+    },
+    "article_source": {
+      "type": "string",
+      "description": "Optional plain-text credit under the article, for example the writer name. Escaped, never rendered as HTML."
     }
   },
   "$defs": {
