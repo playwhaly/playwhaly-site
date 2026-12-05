@@ -4,6 +4,12 @@
 
 import { siteNav } from "./site-nav.js";
 import { asset } from "./assets.js";
+import {
+  renderSafeMarkdown,
+  hasArticle,
+  articleMarkdown,
+  articleSourceOf,
+} from "./safe-markdown.js";
 
 const CACHE_SECONDS = 300;
 export const BLOG_KV_KEY = "posts";
@@ -342,11 +348,19 @@ export function renderPostPage(post, origin) {
   const cover = hero.image
     ? "<img class=\"blog-cover\" src=\"" + esc(hero.image) + "\" alt=\"" + esc(hero.alt || title) + "\" width=\"1280\" height=\"560\">"
     : "";
+  const articleMode = hasArticle(post);
+  const source = articleSourceOf(post);
+  const article = articleMode
+    ? "<div class=\"blog-article\">" +
+      renderSafeMarkdown(articleMarkdown(post)) +
+      (source ? "<p class=\"blog-article-source\">" + esc(source) + "</p>" : "") +
+      "</div>"
+    : "";
   const introLines = Array.isArray(post && post.intro) ? post.intro.filter(Boolean) : [];
-  const intro = introLines.length
+  const intro = !articleMode && introLines.length
     ? "<div class=\"blog-intro\">" + introLines.map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("") + "</div>"
     : "";
-  const news = section("本週新聞", (function () {
+  const news = articleMode ? "" : section("本週新聞", (function () {
     const inner = newsItems(post && post.news);
     return inner ? "<div class=\"news-list\">" + inner + "</div>" : "";
   })());
@@ -358,6 +372,7 @@ export function renderPostPage(post, origin) {
   const question = post && post.cta_question
     ? "<div class=\"chat-box\"><p class=\"section-lab\">留言聊聊</p><p class=\"chat-q\">" + esc(post.cta_question) + "</p></div>"
     : "";
+  const layoutAttr = articleMode ? ' data-layout="article"' : "";
 
   return `<!DOCTYPE html>
 <html lang="zh-Hant">
@@ -388,13 +403,14 @@ export function renderPostPage(post, origin) {
 <link rel="stylesheet" href="${asset("/style.css")}">
 <link rel="stylesheet" href="${asset("/pages.css")}">
 </head>
-<body data-page="blog">
+<body data-page="blog"${layoutAttr}>
 <div class="wrap">
   <header>
     <div class="brand"><a href="/"><span class="dot">${PAW_SVG}</span>威利 Whaly</a></div>
     ${siteNav("/blog")}
   </header>
 
+  <div class="blog-post${articleMode ? " blog-post--article" : ""}">
   <p class="blog-back"><a href="/blog">回到部落格</a></p>
   <div class="page-kicker blog-post-kicker">
     <p class="eyebrow">每週日更新</p>
@@ -404,12 +420,14 @@ export function renderPostPage(post, origin) {
     ${lede}
   </div>
   ${cover}
+  ${article}
   ${intro}
   ${news}
   ${highlights}
   ${videos}
   ${igCta()}
   ${question}
+  </div>
 
   <footer>
     <div>© 2026 威利 Whaly</div>
@@ -432,3 +450,5 @@ export function renderPostPage(post, origin) {
 }
 
 export const HTML_CACHE_SECONDS = CACHE_SECONDS;
+
+export { hasArticle, articleMarkdown, articleSourceOf, renderSafeMarkdown };

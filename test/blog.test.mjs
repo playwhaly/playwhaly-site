@@ -16,6 +16,7 @@ import {
   isBlogDoc,
   weekLabelOf,
   weekShortLabel,
+  hasArticle,
 } from "../functions/lib/blog.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -240,5 +241,78 @@ for (const file of textFiles) {
     "no career, private host or 主人 text in " + file,
   );
 }
+
+
+const articleFixture = JSON.parse(
+  await readFile(join(root, "test/fixtures/blog-article-recap-2026-12-06.json"), "utf8"),
+);
+assert.equal(hasArticle(articleFixture), true);
+assert.equal(hasArticle(sample), false);
+
+const articleHtml = renderPostPage(articleFixture, "https://playwhaly.com");
+assert.match(articleHtml, /data-layout="article"/);
+assert.match(articleHtml, /class="blog-post blog-post--article"/);
+assert.match(articleHtml, /<p class="blog-week-label">2026年 第49週<\/p>/);
+assert.match(articleHtml, /<h1>示例長文標題不要上線<\/h1>/);
+assert.match(articleHtml, /class="blog-cover"/);
+assert.match(articleHtml, /class="blog-article"/);
+assert.match(articleHtml, /<h2>新聞重點<\/h2>/);
+assert.match(articleHtml, /<h3>免費擴充來了<\/h3>/);
+assert.match(articleHtml, /<h2>這行應變成二級標題<\/h2>/);
+assert.match(articleHtml, /追蹤我的 IG，每天的遊戲資訊才不會錯過/);
+assert.match(articleHtml, /這週你最想玩哪一款？/);
+assert.match(articleHtml, /長文下方的精選/);
+assert.match(articleHtml, /示例影片不要上線/);
+assert.match(articleHtml, /<p class="blog-article-source">吐槽王<\/p>/);
+assert.match(articleHtml, /\[圖：slide-01\]/);
+assert.doesNotMatch(articleHtml, /這段介紹不應出現在長文頁/);
+assert.doesNotMatch(articleHtml, /列表新聞標題不應出現/);
+assert.doesNotMatch(articleHtml, /本週新聞/);
+assert.doesNotMatch(articleHtml, /class="blog-intro"/);
+assert.match(articleHtml, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+assert.doesNotMatch(articleHtml, /<script>alert/);
+assert.doesNotMatch(articleHtml, /javascript:alert/);
+assert.doesNotMatch(articleHtml, /src="http:\/\/example\.com\/x\.jpg"/);
+assert.match(articleHtml, /<a href="https:\/\/example\.com\/news" target="_blank" rel="noopener noreferrer">官方消息<\/a>/);
+assert.match(articleHtml, /<img src="https:\/\/example\.com\/hero\.jpg" alt="示例封面" loading="lazy"/);
+
+const listStill = renderPostPage(sample, "https://playwhaly.com");
+assert.doesNotMatch(listStill, /data-layout="article"/);
+assert.match(listStill, /class="blog-post"/);
+assert.doesNotMatch(listStill, /blog-post--article/);
+assert.doesNotMatch(listStill, /class="blog-article"/);
+assert.match(listStill, /第一段介紹。/);
+assert.match(listStill, /測試新聞/);
+assert.match(listStill, /class="blog-intro"/);
+
+const flagOff = renderPostPage({ ...articleFixture, has_article: false }, "https://playwhaly.com");
+assert.doesNotMatch(flagOff, /data-layout="article"/);
+assert.match(flagOff, /這段介紹不應出現在長文頁/);
+assert.match(flagOff, /列表新聞標題不應出現/);
+
+const emptyMd = renderPostPage({ ...articleFixture, article_md: "   " }, "https://playwhaly.com");
+assert.doesNotMatch(emptyMd, /data-layout="article"/);
+assert.match(emptyMd, /class="blog-intro"/);
+
+const xssSource = renderPostPage(
+  { ...articleFixture, article_source: "<img src=x onerror=alert(1)>" },
+  "https://playwhaly.com",
+);
+assert.match(xssSource, /<p class="blog-article-source">&lt;img src=x onerror=alert\(1\)&gt;<\/p>/);
+assert.doesNotMatch(xssSource, /<img src=x/);
+
+const articleKv = {
+  async get(key, opts) {
+    assert.equal(key, "posts");
+    assert.equal(opts && opts.type, "json");
+    return { schema_version: 1, posts: [articleFixture] };
+  },
+};
+const articlePage = await blogSlug(ctx("/blog/recap-2026-12-06", { BLOG_POSTS: articleKv }));
+assert.equal(articlePage.status, 200);
+const articlePageHtml = await articlePage.text();
+assert.match(articlePageHtml, /data-layout="article"/);
+assert.match(articlePageHtml, /class="blog-article"/);
+assert.doesNotMatch(articlePageHtml, /列表新聞標題不應出現/);
 
 console.log("blog.test.mjs ok");
