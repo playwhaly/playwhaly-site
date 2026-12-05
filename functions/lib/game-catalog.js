@@ -14,7 +14,7 @@ import { VIDEO_ID_RE, premiereFromKv } from "./release.js";
 const CACHE_MS = 600 * 1000;
 const SITE = "https://playwhaly.com";
 const TIERS = ["S", "A", "B", "C", "D"];
-const STATUS_RANK = { 遊玩中: 4, 已完成: 3, 放棄: 2, 未玩: 1 };
+const STATUS_RANK = { 遊玩中: 5, 已完成: 4, 遊玩過: 3, 放棄: 2, 未玩: 1 };
 
 const STATIC_URLS = [
   [SITE + "/", "weekly"],
@@ -55,6 +55,9 @@ export function statusZh(value) {
     todo: "未玩",
     unplayed: "未玩",
     未玩: "未玩",
+    played: "遊玩過",
+    "played before": "遊玩過",
+    遊玩過: "遊玩過",
     dropped: "放棄",
     abandoned: "放棄",
     放棄: "放棄",
