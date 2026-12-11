@@ -91,7 +91,7 @@ function verKey(v) {
   }).join(".");
 }
 
-function newestFirst(list) {
+export function newestFirst(list) {
   var rank = { planned: 3, testing: 2, released: 1 };
   return list.slice().sort(function (a, b) {
     var ra = rank[(a && a.status) || ""] || 0;

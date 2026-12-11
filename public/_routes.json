@@ -1,6 +1,15 @@
 {
   "version": 1,
   "include": [
+    "/",
+    "/terms",
+    "/privacy",
+    "/tier",
+    "/backlog",
+    "/free",
+    "/blog",
+    "/amiao",
+    "/spin",
     "/api/*",
     "/free-games.xml",
     "/blog/*",
