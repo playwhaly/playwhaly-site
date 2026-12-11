@@ -4,7 +4,7 @@
 // YouTube uploadDate and scheduled or premiere videos are never shown.
 
 import { siteNav } from "./site-nav.js";
-import { asset } from "./assets.js";
+import { asset, GOOGLE_FONTS_HEAD } from "./assets.js";
 import { VIDEO_ID_RE, premiereFromKv } from "./release.js";
 
 export const REVIEW_KV_PREFIX = "review:";
@@ -454,6 +454,7 @@ export function renderReviewPage(review, origin, opts) {
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
+${GOOGLE_FONTS_HEAD}
 <link rel="stylesheet" href="${asset("/style.css")}">
 <link rel="stylesheet" href="${asset("/pages.css")}">
 <script type="application/ld+json">${ldText}</script>

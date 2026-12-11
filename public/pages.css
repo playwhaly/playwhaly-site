@@ -1,8 +1,11 @@
 /* Mockup-only additions on top of the live style.css. Not for deploy. */
 
-/* This machine ships Noto Sans CJK TC rather than Noto Sans TC. */
+/* Primary typography: Plus Jakarta Sans + Noto Sans TC ahead of system fallbacks. */
+:root{
+  --font:"Plus Jakarta Sans","Noto Sans TC","Noto Sans CJK TC",system-ui,-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;
+}
 body{
-  font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  font-family:"Plus Jakarta Sans","Noto Sans TC","Noto Sans CJK TC",system-ui,-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;
 }
 
 .preview-bar{
@@ -1469,7 +1472,8 @@ select.select{padding-right:1.6rem;background-image:linear-gradient(45deg,transp
   max-width:none;
   margin:0 auto 2rem;
   font-size:1.05rem;
-  line-height:1.9;
+  line-height:1.8;
+  letter-spacing:.01em;
   overflow-wrap:anywhere;
 }
 .blog-article h2{
@@ -1671,7 +1675,7 @@ a.game-tier:focus-visible{outline:3px solid #646ECB;outline-offset:3px}
 .review-body h2,.review-body h3,.review-body h4{
   margin:1.35rem 0 .5rem;font-size:1.12rem;line-height:1.4;
 }
-.review-body p{margin:0 0 .95rem;line-height:1.75;overflow-wrap:anywhere}
+.review-body p{margin:0 0 .95rem;line-height:1.8;overflow-wrap:anywhere}
 .review-figure{margin:0 0 1.2rem}
 .review-figure img{
   display:block;width:100%;height:auto;max-height:28rem;object-fit:cover;
@@ -1723,7 +1727,20 @@ a.game-tier:focus-visible{outline:3px solid #646ECB;outline-offset:3px}
   box-shadow:0 10px 30px rgba(58,46,42,.09);
   padding:2rem 2.25rem;
   color:var(--ink);
+  font-family:"Plus Jakarta Sans","Noto Sans TC","Noto Sans CJK TC",system-ui,-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;
+  font-size:1.05rem;
+  line-height:1.8;
+  letter-spacing:.01em;
 }
+.article-panel h2{
+  border-left:4px solid var(--accent);
+  padding-left:.75rem;
+  font-size:1.25rem;
+  font-weight:700;
+  line-height:1.45;
+  margin:1.75rem 0 .75rem;
+}
+.article-panel h2:first-child{margin-top:.2rem}
 .blog-post.article-panel{max-width:780px;margin:0 auto 1.6rem}
 .review-body.article-panel{margin-bottom:0}
 .article-panel .blog-article img,

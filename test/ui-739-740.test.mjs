@@ -1,7 +1,8 @@
 // RQ-739 review list thumbnails and RQ-740 creamy article panel.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { renderReviewsPage } from "../functions/lib/game-html.js";
+import { ASSET_VERSION } from "../functions/lib/assets.js";
+import { renderGamePage, renderReviewsPage } from "../functions/lib/game-html.js";
 import { renderPostPage } from "../functions/lib/blog.js";
 import {
   parseReview, renderReviewPage, resolveReviewCover, steamAppIdFromItem, steamHeaderUrl,
@@ -63,5 +64,32 @@ const css = await readFile(new URL("../public/pages.css", import.meta.url), "utf
 assert.match(css, /\.article-panel\{[^}]*rgba\(255,253,247,\.97\)/);
 assert.match(css, /\.blog-post\.article-panel\{max-width:780px/);
 assert.match(css, /@media \(max-width:640px\)\{\s*\.article-panel\{padding:1\.15rem 1rem/);
+
+// 6. Typography: Google Fonts link (preconnect + display=swap), font stack, .article-panel h2 accent, ASSET_VERSION
+assert.equal(ASSET_VERSION, "202612112");
+const fontPreconnectApi = /<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">/;
+const fontPreconnectStatic = /<link rel="preconnect" href="https:\/\/fonts\.gstatic\.com" crossorigin>/;
+const fontStylesheet = /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2\?family=Plus\+Jakarta\+Sans:wght@400;500;600;700;800&family=Noto\+Sans\+TC:wght@400;500;700&display=swap">/;
+
+const gameHtml = renderGamePage({ slug: "g", name_en: "G", status: "遊玩過", videos: [] }, ORIGIN, review);
+const blogHtml = renderPostPage(post, ORIGIN);
+const reviewHtml = renderReviewPage(review, ORIGIN, {});
+for (const [label, html] of [
+  ["blog", blogHtml],
+  ["review", reviewHtml],
+  ["game", gameHtml],
+  ["reviews-index", none],
+]) {
+  assert.match(html, fontPreconnectApi, label + " preconnect googleapis");
+  assert.match(html, fontPreconnectStatic, label + " preconnect gstatic");
+  assert.match(html, fontStylesheet, label + " Google Fonts stylesheet");
+  assert.match(html, /\/pages\.css\?v=202612112/, label + " bumped asset version");
+}
+
+assert.match(css, /body\{[^}]*font-family:"Plus Jakarta Sans","Noto Sans TC"/);
+assert.match(css, /\.article-panel\{[^}]*font-family:"Plus Jakarta Sans","Noto Sans TC"/);
+assert.match(css, /\.article-panel\{[^}]*line-height:1\.8;/);
+assert.match(css, /\.article-panel\{[^}]*letter-spacing:\.01em;/);
+assert.match(css, /\.article-panel h2\{[^}]*border-left:4px solid var\(--accent\);[^}]*padding-left:\.75rem;/);
 
 console.log("ui-739-740 tests passed");
