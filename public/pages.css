@@ -1531,6 +1531,49 @@ select.select{padding-right:1.6rem;background-image:linear-gradient(45deg,transp
   max-width:none;
 }
 
+/* Recap article v2 (from 13 Dec): uncropped cover, in-article cards and 16:9 video */
+.blog-post--article .blog-cover--recap{
+  width:min(480px, 100%);
+  max-width:100%;
+  height:auto;
+  aspect-ratio:auto;
+  object-fit:contain;
+  object-position:top center;
+  display:block;
+  margin-left:auto;
+  margin-right:auto;
+}
+.blog-article-yt{
+  width:100%;
+  margin:.2rem 0 1.2rem;
+}
+.blog-article-card{
+  margin:.15rem 0 1.2rem;
+  max-width:22rem;
+}
+.blog-article-card img{
+  display:block;
+  width:100%;
+  height:auto;
+  margin:0;
+  object-fit:contain;
+  object-position:top center;
+  background:var(--bg);
+}
+.blog-article-card figcaption{
+  margin:.45rem 0 0;
+  font-size:.92rem;
+}
+@media (max-width: 600px){
+  .blog-post--article .blog-cover--recap{
+    width:100%;
+  }
+  .blog-article-card{
+    max-width:none;
+  }
+}
+
+
 /* /game/<slug> */
 a.game-link{color:inherit;text-decoration:none}
 a.game-link:hover .gz,a.game-link:hover .ge{color:#646ECB}
