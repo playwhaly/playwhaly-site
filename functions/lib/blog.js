@@ -323,6 +323,101 @@ function igCta() {
 
 const PAW_SVG = '<svg fill="#6470C8" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15.5" rx="6.2" ry="5"/><circle cx="4.8" cy="8.6" r="2.15"/><circle cx="9" cy="5.8" r="2.35"/><circle cx="15.2" cy="5.8" r="2.35"/><circle cx="19.2" cy="8.6" r="2.15"/></svg>';
 
+
+export function isArticleLayoutV2(post) {
+  if (post && post.article_layout === "recap-v2") return true;
+  const end = String((post && (post.week_end || post.published)) || "");
+  return /^\d{4}-\d{2}-\d{2}$/.test(end) && end >= "2026-12-13";
+}
+
+function normHeading(s) {
+  return String(s || "").toLowerCase().replace(/[《》【】\[\]（）()\s:：\-_.]/g, "");
+}
+
+// Same game under two names (article heading vs news title). Add pairs here when a week's card is missing.
+const GAME_ALIASES = [
+  ["gta6", "gta vi", "grandtheftautovi", "grandtheftauto6", "俠盜獵車手6"],
+];
+
+function aliasKey(n) {
+  for (const group of GAME_ALIASES) {
+    if (group.some(function (a) { const k = normHeading(a); return k && (n === k || n.indexOf(k) === 0); })) return normHeading(group[0]);
+  }
+  return n;
+}
+
+function headingMatches(heading, title) {
+  const h = normHeading(heading);
+  const t = normHeading(title);
+  if (!h || !t) return false;
+  if (h.indexOf(t) !== -1 || t.indexOf(h) !== -1) return true;
+  // Article headings look like 《PUBG》：常駐…; compare the 《game》 part with the news title.
+  const m = String(heading || "").match(/《([^》]+)》/);
+  const g = m ? aliasKey(normHeading(m[1])) : "";
+  const ta = aliasKey(t);
+  if (g && (ta.indexOf(g) === 0 || g.indexOf(ta) === 0)) return true;
+  if (g && aliasKey(h) !== h && ta === aliasKey(h)) return true;
+  return false;
+}
+
+function steamLinkOf(item) {
+  const src = item && item.source && typeof item.source === "object" ? item.source : {};
+  const url = src.url || item.steam_url || "";
+  if (isHttpsUrl(url) && /store\.steampowered\.com|steamcommunity\.com/i.test(url)) {
+    return { url: String(url), label: src.label && /steam/i.test(src.label) ? src.label : "Steam" };
+  }
+  if (isHttpsUrl(item && item.steam_url) && /store\.steampowered\.com|steamcommunity\.com/i.test(item.steam_url)) {
+    return { url: String(item.steam_url), label: "Steam" };
+  }
+  // Fallback: Steam CDN library art carries the app id, e.g. .../steam/apps/1030300/library_600x900_2x.jpg
+  const m = String((item && item.image) || "").match(/^https:\/\/(?:shared\.|cdn\.)?[a-z.]*steamstatic\.com\/store_item_assets\/steam\/apps\/(\d+)\//i);
+  if (m) return { url: "https://store.steampowered.com/app/" + m[1] + "/", label: "Steam" };
+  return null;
+}
+
+function topYoutube(post) {
+  const vids = Array.isArray(post && post.videos) ? post.videos : [];
+  return vids.find(function (v) { return v && /^[A-Za-z0-9_-]{11}$/.test(v.youtube_id); }) || null;
+}
+
+function youtubeEmbed(id, title) {
+  const tid = esc(id);
+  const t = esc(title || "本週影片");
+  return (
+    "<div class=\"blog-article-yt yt-wrap\">" +
+      "<iframe src=\"https://www.youtube-nocookie.com/embed/" + tid + "\" title=\"" + t + "\" allow=\"accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture;web-share\" allowfullscreen loading=\"lazy\"></iframe>" +
+    "</div>"
+  );
+}
+
+function newsCardHtml(item) {
+  if (!item || !isSafeAsset(item.image)) return "";
+  const alt = esc(item.image_alt || item.title || "本週貼文");
+  const steam = steamLinkOf(item);
+  const cap = steam
+    ? "<figcaption><a class=\"blog-article-steam\" href=\"" + esc(steam.url) + "\" target=\"_blank\" rel=\"noopener\">" + esc(steam.label) + "</a></figcaption>"
+    : "";
+  return "<figure class=\"blog-article-card\"><img src=\"" + esc(item.image) + "\" alt=\"" + alt + "\" loading=\"lazy\" decoding=\"async\">" + cap + "</figure>";
+}
+
+export function enhanceArticleHtml(html, post) {
+  if (!isArticleLayoutV2(post) || !html) return html;
+  let out = String(html);
+  const yt = topYoutube(post);
+  if (yt) {
+    out = out.replace(/<h2>(我們的影片[^<]*)<\/h2>/, function (m, title) {
+      return m + youtubeEmbed(yt.youtube_id, yt.title || title);
+    });
+  }
+  const news = Array.isArray(post && post.news) ? post.news : [];
+  out = out.replace(/<h3>([^<]+)<\/h3>/g, function (m, title) {
+    const item = news.find(function (n) { return headingMatches(title, n && n.title); });
+    const card = newsCardHtml(item);
+    return card ? m + card : m;
+  });
+  return out;
+}
+
 export function renderPostPage(post, origin) {
   const slug = postSlug(post);
   const title = displayTitle(post);
@@ -345,14 +440,15 @@ export function renderPostPage(post, origin) {
   const pageTitle = title + "｜威利 Whaly";
   const canonical = origin + "/blog/" + slug;
   const ogImage = assetUrl(origin, hero.image);
+  const layoutV2 = isArticleLayoutV2(post);
   const cover = hero.image
-    ? "<img class=\"blog-cover\" src=\"" + esc(hero.image) + "\" alt=\"" + esc(hero.alt || title) + "\" width=\"1280\" height=\"560\">"
+    ? "<img class=\"blog-cover" + (layoutV2 ? " blog-cover--recap" : "") + "\" src=\"" + esc(hero.image) + "\" alt=\"" + esc(hero.alt || title) + "\" width=\"" + (layoutV2 ? "1080" : "1280") + "\" height=\"" + (layoutV2 ? "1350" : "560") + "\">"
     : "";
   const articleMode = hasArticle(post);
   const source = articleSourceOf(post);
   const article = articleMode
     ? "<div class=\"blog-article\">" +
-      renderSafeMarkdown(articleMarkdown(post)) +
+      enhanceArticleHtml(renderSafeMarkdown(articleMarkdown(post)), post) +
       (source ? "<p class=\"blog-article-source\">" + esc(source) + "</p>" : "") +
       "</div>"
     : "";
@@ -364,11 +460,11 @@ export function renderPostPage(post, origin) {
     const inner = newsItems(post && post.news);
     return inner ? "<div class=\"news-list\">" + inner + "</div>" : "";
   })());
-  const highlights = section("本週精選", (function () {
+  const highlights = (articleMode && layoutV2) ? "" : section("本週精選", (function () {
     const inner = newsItems(post && post.highlights);
     return inner ? "<div class=\"highlight-list\">" + inner + "</div>" : "";
   })());
-  const videos = videosBlock(post);
+  const videos = (articleMode && layoutV2) ? "" : videosBlock(post);
   const question = post && post.cta_question
     ? "<div class=\"chat-box\"><p class=\"section-lab\">留言聊聊</p><p class=\"chat-q\">" + esc(post.cta_question) + "</p></div>"
     : "";

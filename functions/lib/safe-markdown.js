@@ -222,6 +222,11 @@ export function hasArticle(post) {
   return on && articleMarkdown(post).length > 0;
 }
 
+// Internal Notion pickup markers (e.g. "focus-child") are never shown as a public credit.
+const INTERNAL_ARTICLE_SOURCES = new Set(["focus-child", "theme-child", "focus", "theme", "focus-section", "theme-section"]);
+
 export function articleSourceOf(post) {
-  return post && typeof post.article_source === "string" ? post.article_source.trim() : "";
+  const s = post && typeof post.article_source === "string" ? post.article_source.trim() : "";
+  if (INTERNAL_ARTICLE_SOURCES.has(s.toLowerCase())) return "";
+  return s;
 }

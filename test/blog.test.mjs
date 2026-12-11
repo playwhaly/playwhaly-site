@@ -315,4 +315,61 @@ assert.match(articlePageHtml, /data-layout="article"/);
 assert.match(articlePageHtml, /class="blog-article"/);
 assert.doesNotMatch(articlePageHtml, /列表新聞標題不應出現/);
 
+
+// Recap article layout v2 (from 13 Dec, or article_layout: recap-v2)
+const v2 = {
+  ...articleFixture,
+  week_end: "2026-12-13",
+  published: "2026-12-13",
+  article_layout: "recap-v2",
+  article_md: "開頭。\n\n## 我們的影片：殭屍末日多了隻會講話的貓\n\n影片說明。\n\n### 《D.U.B.B.I.O》：壓力指數很高\n\n正文。\n\n### 《沒有圖的遊戲》\n\n沒有卡片。\n\n## 下週見\n\n追蹤 playwhaly 就找得到。",
+  news: [
+    {
+      title: "D.U.B.B.I.O",
+      image: "https://example.com/covers/playwhaly-dubbio.jpg",
+      image_alt: "D.U.B.B.I.O",
+      source: { label: "Steam", url: "https://store.steampowered.com/app/5555790" },
+    },
+  ],
+  videos: [{ youtube_id: "Z7w2Vw14nc8", title: "當個李小龍" }],
+  highlights: [{ title: "不應出現在文末的精選", body: "不要", source: { label: "x", url: "https://example.com/x" } }],
+};
+const v2html = renderPostPage(v2, "https://playwhaly.com");
+assert.match(v2html, /class="blog-cover blog-cover--recap"/);
+assert.match(v2html, /width="1080"/);
+assert.match(v2html, /height="1350"/);
+assert.match(v2html, /<h2>我們的影片：殭屍末日多了隻會講話的貓<\/h2>/);
+assert.match(v2html, /youtube-nocookie.com\/embed\/Z7w2Vw14nc8/);
+assert.match(v2html, /class="blog-article-yt yt-wrap"/);
+assert.match(v2html, /<h3>《D\.U\.B\.B\.I\.O》：壓力指數很高<\/h3><figure class="blog-article-card">/);
+assert.match(v2html, /https:\/\/example.com\/covers\/playwhaly-dubbio.jpg/);
+assert.match(v2html, /store\.steampowered.com\/app\/5555790/);
+assert.doesNotMatch(v2html, /沒有圖的遊戲[\s\S]*blog-article-card/);
+assert.doesNotMatch(v2html, /不應出現在文末的精選/);
+assert.doesNotMatch(v2html, /<p class="section-lab">本週影片<\/p>/);
+assert.match(v2html, /追蹤我的 IG，每天的遊戲資訊才不會錯過/);
+// Cover still appears once, at the top, not after 下週見
+const coverCount = (v2html.match(/class="blog-cover/g) || []).length;
+assert.equal(coverCount, 1);
+assert.match(v2html, /blog-cover blog-cover--recap[\s\S]*class="blog-article"/);
+assert.doesNotMatch(v2html, /下週見[\s\S]*blog-cover/);
+
+// Date gate: week_end 13 Dec without the flag still uses v2
+const byDate = renderPostPage({ ...v2, article_layout: undefined }, "https://playwhaly.com");
+assert.match(byDate, /blog-cover--recap/);
+assert.match(byDate, /youtube-nocookie.com\/embed\/Z7w2Vw14nc8/);
+
+// Existing 6 Dec article fixture is unchanged (no recap cover class, keeps bottom video/highlights)
+assert.doesNotMatch(articleHtml, /blog-cover--recap/);
+assert.match(articleHtml, /長文下方的精選/);
+assert.match(articleHtml, /示例影片不要上線/);
+
+// Internal source label "focus-child" is hidden; a real credit still shows
+const fc = renderPostPage({ ...articleFixture, article_source: "focus-child" }, "https://playwhaly.com");
+assert.doesNotMatch(fc, /blog-article-source/);
+assert.doesNotMatch(fc, /focus-child/);
+const tc = renderPostPage({ ...v2, article_source: "theme-child" }, "https://playwhaly.com");
+assert.doesNotMatch(tc, /blog-article-source/);
+
 console.log("blog.test.mjs ok");
+
