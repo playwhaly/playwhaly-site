@@ -49,6 +49,13 @@ export async function onRequest(context) {
     });
   }
   const url = new URL(context.request.url);
+  // /game/<slug>/ is the same page as /game/<slug>: one canonical URL, 301 to it.
+  if (/^\/game\/[^/]+\/+$/.test(url.pathname)) {
+    return new Response(null, {
+      status: 301,
+      headers: { location: url.pathname.replace(/\/+$/, "") + url.search, "cache-control": "public, max-age=3600" },
+    });
+  }
   const parts = url.pathname.split("/").filter(Boolean);
   let slug = parts.length === 2 && parts[0] === "game" ? parts[1] : "";
   if (!slug && context.params && context.params.slug) slug = String(context.params.slug);
