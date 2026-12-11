@@ -3,7 +3,7 @@
 // binding is absent or unreadable.
 
 import { siteNav } from "./site-nav.js";
-import { asset } from "./assets.js";
+import { asset, GOOGLE_FONTS_HEAD } from "./assets.js";
 import {
   renderSafeMarkdown,
   hasArticle,
@@ -496,6 +496,7 @@ export function renderPostPage(post, origin) {
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
+${GOOGLE_FONTS_HEAD}
 <link rel="stylesheet" href="${asset("/style.css")}">
 <link rel="stylesheet" href="${asset("/pages.css")}">
 </head>
@@ -506,7 +507,7 @@ export function renderPostPage(post, origin) {
     ${siteNav("/blog")}
   </header>
 
-  <div class="blog-post${articleMode ? " blog-post--article" : ""}">
+  <div class="blog-post${articleMode ? " blog-post--article" : ""} article-panel">
   <p class="blog-back"><a href="/blog">回到部落格</a></p>
   <div class="page-kicker blog-post-kicker">
     <p class="eyebrow">每週日更新</p>
