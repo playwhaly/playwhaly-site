@@ -1466,7 +1466,7 @@ select.select{padding-right:1.6rem;background-image:linear-gradient(45deg,transp
 
 /* Long-article layout for /blog/{slug} when has_article + article_md */
 .blog-article{
-  max-width:40rem;
+  max-width:none;
   margin:0 auto 2rem;
   font-size:1.05rem;
   line-height:1.9;
@@ -1522,7 +1522,6 @@ select.select{padding-right:1.6rem;background-image:linear-gradient(45deg,transp
   line-height:1.6;
 }
 .blog-post--article{
-  max-width:40rem;
   margin-left:auto;
   margin-right:auto;
 }
@@ -1604,9 +1603,29 @@ a.game-tier:focus-visible{outline:3px solid #646ECB;outline-offset:3px}
 .game-note p{margin:.35rem 0 0}
 .game-review{white-space:pre-wrap;overflow-wrap:anywhere}
 .review-list{display:grid;gap:.75rem;margin:0 0 1.4rem}
-.review-card{display:block;background:#fff;border:1px solid var(--line);border-radius:18px;padding:1rem 1.1rem;color:inherit}
-.review-card h2{margin:0 0 .35rem;font-size:1.05rem}
-.review-card p{margin:0;color:var(--muted);font-size:.92rem}
+.review-card{
+  display:grid;grid-template-columns:minmax(0,11.5rem) minmax(0,1fr);gap:.4rem 1.1rem;align-items:center;
+  background:#fff;border:1px solid var(--line);border-radius:18px;padding:.8rem;color:inherit;
+  box-shadow:var(--shadow);transition:border-color .2s,box-shadow .2s,transform .2s;
+}
+.review-card:hover,.review-card:focus-visible{border-color:var(--accent-2);box-shadow:0 8px 20px rgba(58,46,42,.1);transform:translateY(-1px)}
+.review-card-thumb{
+  display:block;position:relative;aspect-ratio:460/215;overflow:hidden;
+  border-radius:12px;border:1px solid var(--line);background:#F6EEE4;
+  box-shadow:0 2px 8px rgba(58,46,42,.08);
+}
+.review-card-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.review-card-thumb.is-empty{
+  display:grid;place-items:center;
+  background:linear-gradient(135deg,#FFF3E4,#EEF0FB);
+}
+.review-card-thumb.is-empty svg{width:34%;height:auto;max-height:70%;opacity:.4}
+.review-card-body{display:block;min-width:0}
+.review-card h2{margin:0 0 .35rem;font-size:1.05rem;overflow-wrap:anywhere}
+.review-card p{margin:0;color:var(--muted);font-size:.92rem;overflow-wrap:anywhere}
+@media (max-width:520px){
+  .review-card{grid-template-columns:1fr;padding:.7rem}
+}
 .game-store{margin:0 0 1.2rem}
 .game-videos-block h2{margin:0 0 .8rem;font-size:1.15rem}
 .game-videos{display:grid;gap:.75rem;margin:0 0 1.4rem}
@@ -1648,6 +1667,7 @@ a.game-tier:focus-visible{outline:3px solid #646ECB;outline-offset:3px}
 }
 .review-aside{order:1;min-width:0}
 .review-body{order:2;min-width:0;margin:0}
+.review-body.article-panel{max-width:780px}
 .review-body h2,.review-body h3,.review-body h4{
   margin:1.35rem 0 .5rem;font-size:1.12rem;line-height:1.4;
 }
@@ -1683,11 +1703,45 @@ a.game-tier:focus-visible{outline:3px solid #646ECB;outline-offset:3px}
 .review-kicker{max-width:none}
 .review-kicker h1 .ge{display:inline;color:var(--muted);font-weight:700;font-size:.55em;margin-left:.35rem}
 @media (min-width:900px){
-  .review-layout{grid-template-columns:minmax(0,1fr) minmax(16rem,20rem)}
+  .review-layout{grid-template-columns:minmax(0,780px) minmax(16rem,20rem);justify-content:center}
   .review-body{order:1}
   .review-aside{order:2}
   .review-aside-card{position:sticky;top:1rem}
 }
 @media (max-width:640px){
   .review-figure img{max-height:16rem;border-radius:14px}
+}
+
+/* Creamy reading panel behind article body copy (RQ-740): blog posts, weekly
+   recaps, reviews. Ink #3A2E2A on #FFFDF7 is about 12:1; muted #7A6A62 about 5:1. */
+.article-panel{
+  --panel:#FFFDF7;
+  background:var(--panel);
+  background:rgba(255,253,247,.97);
+  border:1px solid #EADBC8;
+  border-radius:24px;
+  box-shadow:0 10px 30px rgba(58,46,42,.09);
+  padding:2rem 2.25rem;
+  color:var(--ink);
+}
+.blog-post.article-panel{max-width:780px;margin:0 auto 1.6rem}
+.review-body.article-panel{margin-bottom:0}
+.article-panel .blog-article img,
+.article-panel .review-figure img{border-color:#EADBC8;background:#F6EEE4}
+.article-panel .blog-article code{background:#F6EBDD;color:var(--ink)}
+.article-panel .blog-article blockquote{
+  background:#FBF3E6;
+  border-left:4px solid var(--accent);
+  border-radius:0 12px 12px 0;
+  padding:.7rem 1rem;
+  color:#5E4F48;
+}
+.article-panel .blog-article a,.article-panel .review-body a{
+  color:var(--link);text-decoration:underline;text-underline-offset:.15em;
+}
+.article-panel .blog-article-source{color:var(--muted)}
+.review-layout .article-panel{overflow-wrap:anywhere}
+@media (max-width:640px){
+  .article-panel{padding:1.15rem 1rem;border-radius:18px}
+  .blog-post.article-panel{margin-bottom:1.2rem}
 }

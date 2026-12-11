@@ -251,7 +251,7 @@ assert.equal(hasArticle(sample), false);
 
 const articleHtml = renderPostPage(articleFixture, "https://playwhaly.com");
 assert.match(articleHtml, /data-layout="article"/);
-assert.match(articleHtml, /class="blog-post blog-post--article"/);
+assert.match(articleHtml, /class="blog-post blog-post--article article-panel"/);
 assert.match(articleHtml, /<p class="blog-week-label">2026年 第49週<\/p>/);
 assert.match(articleHtml, /<h1>示例長文標題不要上線<\/h1>/);
 assert.match(articleHtml, /class="blog-cover"/);
@@ -278,7 +278,7 @@ assert.match(articleHtml, /<img src="https:\/\/example\.com\/hero\.jpg" alt="示
 
 const listStill = renderPostPage(sample, "https://playwhaly.com");
 assert.doesNotMatch(listStill, /data-layout="article"/);
-assert.match(listStill, /class="blog-post"/);
+assert.match(listStill, /class="blog-post article-panel"/);
 assert.doesNotMatch(listStill, /blog-post--article/);
 assert.doesNotMatch(listStill, /class="blog-article"/);
 assert.match(listStill, /第一段介紹。/);

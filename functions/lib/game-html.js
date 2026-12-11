@@ -3,7 +3,7 @@
 import { GAME_SITE, isThinGamePage } from "./game-catalog.js";
 import { siteNav } from "./site-nav.js";
 import { asset } from "./assets.js";
-import { renderReviewArticle, mergeReviewCards, cardHref, cardExcerpt } from "./reviews.js";
+import { renderReviewArticle, mergeReviewCards, cardHref, cardExcerpt, reviewThumbHtml } from "./reviews.js";
 
 const PAW_SVG = '<svg fill="#6470C8" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15.5" rx="6.2" ry="5"/><circle cx="4.8" cy="8.6" r="2.15"/><circle cx="9" cy="5.8" r="2.35"/><circle cx="15.2" cy="5.8" r="2.35"/><circle cx="19.2" cy="8.6" r="2.15"/></svg>';
 
@@ -422,8 +422,9 @@ export function renderReviewsPage(pages, origin, unavailable, articles) {
       const tier = page.tier && /^[SABCD]$/.test(page.tier)
         ? '<span class="review-card-tier t-' + page.tier.toLowerCase() + '">' + esc(page.tier) + " 級</span>"
         : "";
-      return '<a class="review-card" href="' + esc(cardHref(page)) + '"><h2>' + title + "</h2>" +
-        tier + "<p>" + esc(cardExcerpt(page)) + "</p></a>";
+      return '<a class="review-card" href="' + esc(cardHref(page)) + '">' + reviewThumbHtml(page) +
+        '<span class="review-card-body"><h2>' + title + "</h2>" +
+        tier + "<p>" + esc(cardExcerpt(page)) + "</p></span></a>";
     }).join("") + "</div>";
   }
   return `<!DOCTYPE html>

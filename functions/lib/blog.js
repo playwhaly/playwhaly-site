@@ -506,7 +506,7 @@ export function renderPostPage(post, origin) {
     ${siteNav("/blog")}
   </header>
 
-  <div class="blog-post${articleMode ? " blog-post--article" : ""}">
+  <div class="blog-post${articleMode ? " blog-post--article" : ""} article-panel">
   <p class="blog-back"><a href="/blog">回到部落格</a></p>
   <div class="page-kicker blog-post-kicker">
     <p class="eyebrow">每週日更新</p>

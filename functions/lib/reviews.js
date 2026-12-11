@@ -142,10 +142,14 @@ export function parseReview(raw, expectedSlug) {
       credit: cleanText(item.credit, 80) || "發行商",
     });
   }
+  const cover = coverFromItem(raw);
+  const steam_appid = steamAppIdFromItem(raw);
   return {
     slug,
     name_zh,
     name_en,
+    cover,
+    steam_appid,
     tier,
     verdict,
     publish_at,
@@ -300,6 +304,65 @@ export function isSafeCover(url) {
   return /^\/[^/]/.test(raw);
 }
 
+// Thumbnail resolution for /reviews list cards (RQ-739).
+// 1. explicit cover field, 2. Steam header by numeric app id, 3. placeholder.
+export const COVER_FIELDS = ["cover", "coverUrl", "cover_url", "thumbnail", "image"];
+export const STEAM_ID_FIELDS = ["steamAppId", "steam_appid"];
+export const STEAM_URL_FIELDS = ["steamUrl", "steam_url"];
+const STEAM_APP_URL_RE = /^https?:\/\/(?:[a-z0-9-]+\.)*steampowered\.com\/app\/(\d{1,9})(?:[/?#]|$)/i;
+
+export function steamHeaderUrl(appId) {
+  return "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/" + appId + "/header.jpg";
+}
+
+export function coverFromItem(item) {
+  if (!item || typeof item !== "object") return "";
+  for (const key of COVER_FIELDS) {
+    const value = typeof item[key] === "string" ? item[key].trim() : "";
+    if (value && isSafeCover(value)) return value;
+  }
+  return "";
+}
+
+export function steamAppIdFromItem(item) {
+  if (!item || typeof item !== "object") return "";
+  for (const key of STEAM_ID_FIELDS) {
+    const value = String(item[key] == null ? "" : item[key]).trim();
+    if (/^\d{1,9}$/.test(value) && Number(value) > 0) return value;
+  }
+  for (const key of STEAM_URL_FIELDS) {
+    const m = STEAM_APP_URL_RE.exec(String(item[key] == null ? "" : item[key]).trim());
+    if (m && Number(m[1]) > 0) return m[1];
+  }
+  return "";
+}
+
+// card: merged card; its article (KV review) wins over the sheet-derived page.
+export function resolveReviewCover(card) {
+  const sources = [card && card.article, card];
+  for (const src of sources) {
+    const url = coverFromItem(src);
+    if (url) return url;
+  }
+  for (const src of sources) {
+    const id = steamAppIdFromItem(src);
+    if (id) return steamHeaderUrl(id);
+  }
+  return "";
+}
+
+const THUMB_ONERROR = "this.onerror=null;this.parentNode.classList.add('is-empty');this.remove()";
+
+export function reviewThumbHtml(card) {
+  const url = resolveReviewCover(card);
+  if (!url) {
+    return '<span class="review-card-thumb is-empty" aria-hidden="true">' + PAW_SVG + "</span>";
+  }
+  return '<span class="review-card-thumb" aria-hidden="true">' +
+    '<img src="' + esc(url) + '" alt="" width="460" height="215" loading="lazy" decoding="async" onerror="' +
+    THUMB_ONERROR + '"></span>';
+}
+
 export function renderReviewArticle(review, opts) {
   if (!review) return "";
   const options = opts || {};
@@ -336,7 +399,7 @@ export function renderReviewArticle(review, opts) {
     ? '<aside class="review-aside"><div class="review-aside-card">' + asideInner + "</div></aside>"
     : "";
   const body = renderReviewBody(review);
-  const article = body ? '<div class="review-body">' + body + "</div>" : "";
+  const article = body ? '<div class="review-body article-panel">' + body + "</div>" : "";
   return '<div class="review-layout">' + aside + article + "</div>";
 }
 
@@ -446,6 +509,8 @@ export function mergeReviewCards(pages, articles) {
       display_name: page.display_name || "",
       tier: page.tier || "",
       review: sheet,
+      cover: coverFromItem(page),
+      steam_appid: steamAppIdFromItem(page),
       article: null,
     });
   }
@@ -458,6 +523,8 @@ export function mergeReviewCards(pages, articles) {
       display_name: "",
       tier: "",
       review: "",
+      cover: "",
+      steam_appid: "",
       article: null,
     };
     current.article = article;
