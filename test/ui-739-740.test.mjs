@@ -66,7 +66,7 @@ assert.match(css, /\.blog-post\.article-panel\{max-width:780px/);
 assert.match(css, /@media \(max-width:640px\)\{\s*\.article-panel\{padding:1\.15rem 1rem/);
 
 // 6. Typography: Google Fonts link (preconnect + display=swap), font stack, .article-panel h2 accent, ASSET_VERSION
-assert.equal(ASSET_VERSION, "202612132");
+assert.equal(ASSET_VERSION, "202612133");
 const fontPreconnectApi = /<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">/;
 const fontPreconnectStatic = /<link rel="preconnect" href="https:\/\/fonts\.gstatic\.com" crossorigin>/;
 const fontStylesheet = /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2\?family=Plus\+Jakarta\+Sans:wght@400;500;600;700;800&family=Noto\+Sans\+TC:wght@400;500;700&display=swap">/;
@@ -83,7 +83,7 @@ for (const [label, html] of [
   assert.match(html, fontPreconnectApi, label + " preconnect googleapis");
   assert.match(html, fontPreconnectStatic, label + " preconnect gstatic");
   assert.match(html, fontStylesheet, label + " Google Fonts stylesheet");
-  assert.match(html, /\/pages\.css\?v=202612132/, label + " bumped asset version");
+  assert.match(html, /\/pages\.css\?v=202612133/, label + " bumped asset version");
 }
 
 assert.match(css, /body\{[^}]*font-family:"Plus Jakarta Sans","Noto Sans TC"/);

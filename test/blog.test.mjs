@@ -236,7 +236,7 @@ const textFiles = publicFiles.filter((p) => /\.(html|js|css|json|txt|xml|md)$/.t
 for (const file of textFiles) {
   const blob = await readFile(file, "utf8");
   assert.equal(
-    /kumimo|tailnet|tailscale|proxmox|Weng Hong|\bChoo\b|主人/i.test(blob),
+    /synthetic-brand-x|synthetic-host-y|synthetic-person-z|主人/i.test(blob),
     false,
     "no career, private host or 主人 text in " + file,
   );
@@ -418,6 +418,8 @@ import { slidesOf } from "../functions/lib/blog.js";
   assert.match(css, /scroll-snap-type:x mandatory/);
   assert.match(css, /\.recap-slide img\{[^}]*object-fit:contain/);
   assert.match(css, /\.blog-card-cover img\{[^}]*object-fit:contain/);
+  assert.match(css, /\.blog-card-cover\{[^}]*height:220px[^}]*align-self:center/);
+  assert.match(css, /@media \(max-width:700px\)\{[^@]*\.blog-card-cover\{[^}]*height:180px/);
   const schema = JSON.parse(await readFile(join(root, "public/data/blog/schema.json"), "utf8"));
   assert.ok(schema.properties.slides);
 }

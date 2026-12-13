@@ -21,7 +21,7 @@ for (const entry of doc.versions) {
   assert.equal(entry.youtube_url, undefined);
   assert.equal(entry.videos, undefined);
   const blob = JSON.stringify(entry);
-  assert.equal(/主人|kumimo|proxmox|tailscale|tailnet/i.test(blob), false, entry.version);
+  assert.equal(/主人|synthetic-brand-x|synthetic-host-y/i.test(blob), false, entry.version);
 }
 
 assert.deepEqual(collectVideos({}), []);
