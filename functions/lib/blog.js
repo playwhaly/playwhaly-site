@@ -310,6 +310,52 @@ function videosBlock(post) {
   return inner ? section("本週影片", inner) : "";
 }
 
+// Normalise post.slides: https URL strings or { url, alt } objects. Unsafe or
+// malformed entries are skipped; any slide equal to the cover is dropped.
+export function slidesOf(post) {
+  const raw = post && Array.isArray(post.slides) ? post.slides : [];
+  const cover = String(heroOf(post).image || "");
+  const seen = new Set();
+  const out = [];
+  raw.forEach(function (entry, i) {
+    const url = typeof entry === "string" ? entry : entry && typeof entry === "object" ? entry.url : "";
+    if (typeof url !== "string") return;
+    const clean = url.trim();
+    if (!isHttpsUrl(clean) || /[\s<>"]/.test(clean)) return;
+    if (clean === cover || seen.has(clean)) return;
+    seen.add(clean);
+    const alt = entry && typeof entry === "object" && typeof entry.alt === "string" ? entry.alt.trim() : "";
+    out.push({ url: clean, alt: alt });
+  });
+  return out.map(function (s, i) {
+    return { url: s.url, alt: s.alt || "本週重點圖卡 " + (i + 1) };
+  });
+}
+
+function slidesBlock(post) {
+  const slides = slidesOf(post);
+  if (!slides.length) return "";
+  const cards = slides.map(function (s, i) {
+    return (
+      "<li class=\"recap-slide\">" +
+        "<a href=\"" + esc(s.url) + "\" target=\"_blank\" rel=\"noopener\" data-slide-open aria-label=\"" + esc("放大第 " + (i + 1) + " 張：" + s.alt) + "\">" +
+          "<img src=\"" + esc(s.url) + "\" alt=\"" + esc(s.alt) + "\" loading=\"lazy\" decoding=\"async\" width=\"240\" height=\"300\">" +
+        "</a>" +
+      "</li>"
+    );
+  }).join("");
+  return (
+    "<section class=\"recap-carousel-wrap\" aria-labelledby=\"recap-carousel-title\">" +
+      "<h2 id=\"recap-carousel-title\">本週重點圖卡</h2>" +
+      "<div class=\"recap-carousel\" data-recap-carousel>" +
+        "<button type=\"button\" class=\"recap-nav recap-nav--prev\" data-dir=\"-1\" aria-label=\"上一張\" hidden>‹</button>" +
+        "<ul class=\"recap-track\" tabindex=\"0\" aria-label=\"左右滑動瀏覽圖卡\">" + cards + "</ul>" +
+        "<button type=\"button\" class=\"recap-nav recap-nav--next\" data-dir=\"1\" aria-label=\"下一張\" hidden>›</button>" +
+      "</div>" +
+    "</section>"
+  );
+}
+
 function igCta() {
   return (
     "<aside class=\"ig-cta\">" +
@@ -444,6 +490,7 @@ export function renderPostPage(post, origin) {
   const cover = hero.image
     ? "<img class=\"blog-cover" + (layoutV2 ? " blog-cover--recap" : "") + "\" src=\"" + esc(hero.image) + "\" alt=\"" + esc(hero.alt || title) + "\" width=\"" + (layoutV2 ? "1080" : "1280") + "\" height=\"" + (layoutV2 ? "1350" : "560") + "\">"
     : "";
+  const slidesHtml = slidesBlock(post);
   const articleMode = hasArticle(post);
   const source = articleSourceOf(post);
   const article = articleMode
@@ -517,6 +564,7 @@ ${GOOGLE_FONTS_HEAD}
     ${lede}
   </div>
   ${cover}
+  ${slidesHtml}
   ${article}
   ${intro}
   ${news}
@@ -539,7 +587,7 @@ ${GOOGLE_FONTS_HEAD}
 </div>
 <aside id="amiao-corner" hidden></aside>
 <script src="${asset("/nav-more.js")}" defer></script>
-<script src="${asset("/analytics.js")}" defer></script>
+${slidesHtml ? `<script src="${asset("/recap-carousel.js")}" defer></script>\n` : ""}<script src="${asset("/analytics.js")}" defer></script>
 <script src="${asset("/amiao.js")}" defer></script>
 </body>
 </html>

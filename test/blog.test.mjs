@@ -371,5 +371,56 @@ assert.doesNotMatch(fc, /focus-child/);
 const tc = renderPostPage({ ...v2, article_source: "theme-child" }, "https://playwhaly.com");
 assert.doesNotMatch(tc, /blog-article-source/);
 
+// --- slides carousel ---
+import { slidesOf } from "../functions/lib/blog.js";
+{
+  const base = { ...v2, hero: { image: "https://example.com/cover.jpg", alt: "cover" } };
+  const none = renderPostPage(base, "https://playwhaly.com");
+  assert.doesNotMatch(none, /recap-carousel/);
+  assert.doesNotMatch(none, /recap-carousel\.js/);
+  assert.doesNotMatch(renderPostPage({ ...base, slides: [] }, "https://playwhaly.com"), /recap-carousel/);
+  assert.doesNotMatch(renderPostPage({ ...base, slides: "nope" }, "https://playwhaly.com"), /recap-carousel/);
+
+  const html = renderPostPage({
+    ...base,
+    slides: [
+      "https://example.com/cover.jpg",
+      "https://example.com/s1.jpg",
+      { url: "https://example.com/s2.jpg", alt: "第二張 <b>" },
+      "http://example.com/insecure.jpg",
+      "javascript:alert(1)",
+      { url: "data:image/png;base64,AAAA" },
+      { url: "https://example.com/s1.jpg" },
+      { alt: "no url" },
+      null,
+      42,
+    ],
+  }, "https://playwhaly.com");
+  assert.match(html, /<h2 id="recap-carousel-title">本週重點圖卡<\/h2>/);
+  assert.match(html, /data-recap-carousel/);
+  assert.match(html, /overflow-x|recap-track/);
+  assert.equal((html.match(/class="recap-slide"/g) || []).length, 2);
+  assert.match(html, /src="https:\/\/example\.com\/s1\.jpg"/);
+  assert.match(html, /alt="第二張 &lt;b&gt;"/);
+  assert.match(html, /target="_blank" rel="noopener"/);
+  assert.doesNotMatch(html, /insecure\.jpg|javascript:|data:image/);
+  assert.doesNotMatch(html, /recap-slide[^>]*>\s*<a href="https:\/\/example\.com\/cover\.jpg/);
+  assert.match(html, /recap-carousel\.js\?v=/);
+  // cover stays first and unchanged; carousel sits right after it
+  assert.match(html, /class="blog-cover blog-cover--recap"[^>]*width="1080" height="1350">\s*<section class="recap-carousel-wrap"/);
+  assert.equal((html.match(/class="blog-cover/g) || []).length, 1);
+
+  assert.deepEqual(slidesOf({ slides: ["http://x.com/a.png"] }), []);
+  assert.equal(slidesOf({ slides: ["https://x.com/a.png"] })[0].alt, "本週重點圖卡 1");
+
+  // CSS contract
+  const css = await readFile(join(root, "public/pages.css"), "utf8");
+  assert.match(css, /scroll-snap-type:x mandatory/);
+  assert.match(css, /\.recap-slide img\{[^}]*object-fit:contain/);
+  assert.match(css, /\.blog-card-cover img\{[^}]*object-fit:contain/);
+  const schema = JSON.parse(await readFile(join(root, "public/data/blog/schema.json"), "utf8"));
+  assert.ok(schema.properties.slides);
+}
+
 console.log("blog.test.mjs ok");
 
