@@ -260,7 +260,7 @@ assert.match(articleHtml, /<h2>新聞重點<\/h2>/);
 assert.match(articleHtml, /<h3>免費擴充來了<\/h3>/);
 assert.match(articleHtml, /<h2>這行應變成二級標題<\/h2>/);
 assert.match(articleHtml, /追蹤我的 IG，每天的遊戲資訊才不會錯過/);
-assert.match(articleHtml, /這週你最想玩哪一款？/);
+assert.doesNotMatch(articleHtml, /留言聊聊|chat-box|這週你最想玩哪一款？/);
 assert.match(articleHtml, /長文下方的精選/);
 assert.match(articleHtml, /示例影片不要上線/);
 assert.match(articleHtml, /<p class="blog-article-source">吐槽王<\/p>/);

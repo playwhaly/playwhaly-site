@@ -512,9 +512,6 @@ export function renderPostPage(post, origin) {
     return inner ? "<div class=\"highlight-list\">" + inner + "</div>" : "";
   })());
   const videos = (articleMode && layoutV2) ? "" : videosBlock(post);
-  const question = post && post.cta_question
-    ? "<div class=\"chat-box\"><p class=\"section-lab\">留言聊聊</p><p class=\"chat-q\">" + esc(post.cta_question) + "</p></div>"
-    : "";
   const layoutAttr = articleMode ? ' data-layout="article"' : "";
 
   return `<!DOCTYPE html>
@@ -571,7 +568,6 @@ ${GOOGLE_FONTS_HEAD}
   ${highlights}
   ${videos}
   ${igCta()}
-  ${question}
   </div>
 
   <footer>
