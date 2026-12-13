@@ -1179,7 +1179,7 @@ select.select{padding-right:1.6rem;background-image:linear-gradient(45deg,transp
   inset:0;
   width:100%;
   height:100%;
-  object-fit:cover;
+  object-fit:contain;
   object-position:center center;
   display:block;
 }
