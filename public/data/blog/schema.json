@@ -77,6 +77,23 @@
         }
       }
     },
+    "slides": {
+      "type": "array",
+      "description": "Optional recap image cards shown as a compact horizontal swipe carousel (本週重點圖卡) under the cover. Each entry is an https image URL string or { url, alt }. Non-https or malformed entries are skipped, as is any slide identical to the cover. Empty or omitted renders nothing.",
+      "items": {
+        "oneOf": [
+          { "type": "string", "pattern": "^https://" },
+          {
+            "type": "object",
+            "required": ["url"],
+            "properties": {
+              "url": { "type": "string", "pattern": "^https://" },
+              "alt": { "type": "string" }
+            }
+          }
+        ]
+      }
+    },
     "summary": {
       "type": "string",
       "description": "Two-line list-card summary, in his voice"
