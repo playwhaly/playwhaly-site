@@ -1444,16 +1444,6 @@ select.select{padding-right:1.6rem;background-image:linear-gradient(45deg,transp
 }
 .cta-line{font-weight:700}
 .cta-handle{color:var(--muted);font-size:.88rem}
-.chat-box{
-  margin:1.1rem 0 2rem;
-  padding:1rem 1.15rem;
-  background:var(--card);
-  border:1px solid var(--line);
-  border-radius:var(--radius);
-  box-shadow:var(--shadow);
-}
-.chat-box .section-lab{margin:0 0 .35rem}
-.chat-q{margin:0;font-size:1.15rem;font-weight:800}
 
 @media (max-width:700px){
   .blog-card{grid-template-columns:1fr}
