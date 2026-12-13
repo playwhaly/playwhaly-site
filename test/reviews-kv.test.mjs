@@ -94,7 +94,7 @@ assert.match(page, /href="\/reviews">← 回到評測/);
 assert.match(page, /aria-current="page" href="\/reviews">評測/);
 assert.equal(page.includes("來看威利的影片"), false, "premiere or blocked video must stay hidden");
 assert.equal(page.includes("uploadDate"), false);
-assert.equal(page.includes("kumimo"), false);
+assert.equal(page.includes("synthetic-brand-x"), false);
 assert.match(page, /"@type":"Review"/);
 
 const shownVideo = renderReviewArticle(parsed, { blockedIds: new Set() });

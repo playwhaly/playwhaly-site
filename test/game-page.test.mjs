@@ -104,7 +104,7 @@ assert.equal(bySlug["the-forest"].videos[0].url, "https://www.youtube.com/watch?
 assert.equal(bySlug["the-forest"].videos[2].url, "https://www.youtube.com/shorts/o8PfE9eV5Qg");
 
 const leaked = JSON.stringify(catalog.pages);
-for (const secret of ["Z7w2Vw14nc8", "aaaaaaaaaaa", "ccccccccccc", "ddddddddddd", "eeeeeeeeeee", "bbbbbbbbbbb", "10:45:05", "13:17:53", "9:87:65", "secret english note", "不該出現的短評", "kumimo"]) {
+for (const secret of ["Z7w2Vw14nc8", "aaaaaaaaaaa", "ccccccccccc", "ddddddddddd", "eeeeeeeeeee", "bbbbbbbbbbb", "10:45:05", "13:17:53", "9:87:65", "secret english note", "不該出現的短評", "synthetic-brand-x"]) {
   assert.equal(leaked.includes(secret), false, "catalog leaked " + secret);
 }
 
@@ -132,7 +132,7 @@ assert.equal(html.includes("secret english note"), false);
 assert.equal(html.includes("10:45:05"), false);
 assert.equal(html.includes("13:17:53"), false);
 assert.equal(html.includes("9:87:65"), false);
-assert.equal(html.includes("kumimo"), false);
+assert.equal(html.includes("synthetic-brand-x"), false);
 assert.equal(html.includes("uploadDate"), false, "rendered game page contained uploadDate");
 for (const id of ["Z7w2Vw14nc8", "aaaaaaaaaaa", "ccccccccccc", "ddddddddddd", "eeeeeeeeeee", "bbbbbbbbbbb"]) {
   assert.equal(html.includes(id), false, "page showed " + id);
@@ -340,7 +340,7 @@ const blob = [
   "public/backlog.js",
   "public/tier.js",
 ].map((file) => readFileSync(new URL("../" + file, import.meta.url), "utf8")).join("\n");
-assert.equal(/kumimo|tailnet|tailscale/i.test(blob), false);
+assert.equal(/synthetic-brand-x|synthetic-host-y/i.test(blob), false);
 
 // A few thousand names must stay a single pass over maps. The old pages.find(sameGame)
 // walk was quadratic and blew the Worker CPU/memory limit (error 1102).

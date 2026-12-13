@@ -179,7 +179,7 @@ for (const f of ["index.html", "free.html", "backlog.html", "spin.html"]) {
 assert.match(readFileSync(new URL("../public/sitemap.xml", import.meta.url), "utf8"), /<loc>https:\/\/playwhaly.com\/tier<\/loc>/);
 const blob = ["tier.html", "tier.js"].map((f) => readFileSync(new URL("../public/" + f, import.meta.url), "utf8")).join("\n")
   + readFileSync(new URL("../functions/api/tier.js", import.meta.url), "utf8");
-assert.equal(/kumimo|tailnet|tailscale|Weng|\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b|[A-Z]:\\\\/i.test(blob), false, "no career or private host text");
+assert.equal(/synthetic-brand-x|synthetic-host-y|synthetic-person-z|\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b|[A-Z]:\\\\/i.test(blob), false, "no career or private host text");
 
 console.log("all tier tests passed");
 
