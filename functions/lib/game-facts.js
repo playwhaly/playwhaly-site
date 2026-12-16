@@ -33,7 +33,7 @@ export const GAME_FACTS = {
         "rec": "10 GB 可用空間"
       }
     ],
-    "spec_note": "另外兩邊都要求 64 位元的處理器和作業系統，DirectX 版本 11，網路需要寬頻連線。整體門檻不高，幾年前的一般筆電電跑得動。",
+    "spec_note": "另外兩邊都要求 64 位元的處理器和作業系統，DirectX 版本 11，網路需要寬頻連線。整體門檻不高，幾年前的一般筆電都跑得動。",
     "tagline": "從四塊木板活成一座海上的家",
     "source": "Steam store page (appdetails), checked 15 Dec 2026"
   },
