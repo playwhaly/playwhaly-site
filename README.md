@@ -73,7 +73,7 @@ These are static files in `public/`. Edit them in the repo. They are not environ
 ### `public/site.json`
 
 - `discordInvite`: URL for the 「加入 Discord」 button on `/free`. The bundled value is `/discord`, which already redirects to the invite. Set this to an empty string to hide the button.
-- `followPlatforms`: the Instagram, Threads and Facebook pills in the 「追蹤免費遊戲通知」 block. Each item has `id`, `label` and `href`. The default pill colour is lavender. Hover and focus use that platform's colour.
+- `followPlatforms`: the Instagram, Threads, Facebook and X pills in the 「追蹤免費遊戲通知」 block. Each item has `id`, `label` and `href`. The default pill colour is lavender. Hover and focus use that platform's colour.
 
 ### `public/amiao.json` and `public/assets/amiao/`
 

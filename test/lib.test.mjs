@@ -235,3 +235,13 @@ assert.equal(PW.sameLinks(fakeBox(["a", "b"]), "a", [{ url: "b" }, { url: "a" }]
 assert.equal(PW.sameLinks(fakeBox(["a"]), "a", [{ url: "a" }, { url: "b" }]), false);
 assert.equal(PW.sameLinks(null, "a", [{ url: "a" }]), false);
 console.log("sameLinks tests passed");
+
+// /free follow pills: real site.json gives 4 pills (a tidy 2x2 grid), including X.
+{
+  const { readFileSync } = await import("node:fs");
+  const realSite = JSON.parse(readFileSync(new URL("../public/site.json", import.meta.url), "utf8"));
+  const html = PW.followHTML(realSite);
+  assert.equal((html.match(/class="follow-pill /g) || []).length, 4, "four follow pills");
+  assert.match(html, /<a class="follow-pill follow-pill--x" href="https:\/\/x\.com\/playwhaly"/, "X pill links to the X profile");
+  console.log("follow pill tests passed");
+}
